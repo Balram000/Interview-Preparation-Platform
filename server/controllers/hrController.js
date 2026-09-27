@@ -1,3 +1,5 @@
+const aiService = require('../services/aiService');
+
 const hrQuestions = [
   {
     id: 1,
@@ -67,49 +69,97 @@ exports.evaluateAnswer = async (req, res) => {
       });
     }
 
-    const answerLength = answer.length;
-    const minExpectedLength = 50;
-    
-    let score = 0;
-    let feedback = [];
+    // Use AI for evaluation if available, otherwise fall back to basic evaluation
+    try {
+      const systemPrompt = `You are an expert HR interviewer evaluating candidate responses. 
+Evaluate the answer based on: ${question.evaluationCriteria.join(', ')}.
 
-    if (answerLength >= minExpectedLength) {
-      score += 40;
-      feedback.push('Good length - provided detailed response');
-    } else {
-      feedback.push('Consider providing more detail');
-    }
+Return response in this exact JSON format:
+{
+  "score": number (0-100),
+  "feedback": ["specific feedback point 1", "specific feedback point 2"],
+  "tips": ["improvement tip 1", "improvement tip 2"]
+}
 
-    const professionalWords = ['experience', 'skills', 'team', 'project', 'achieved'];
-    const hasProfessionalWords = professionalWords.some(word => answer.toLowerCase().includes(word));
-    
-    if (hasProfessionalWords) {
-      score += 30;
-      feedback.push('Used professional language');
-    } else {
-      feedback.push('Try to include more professional terminology');
-    }
+Be constructive and encouraging. Score should be fair based on answer quality.`;
 
-    const exampleIndicators = ['example', 'for instance', 'when i'];
-    const hasExamples = exampleIndicators.some(indicator => answer.toLowerCase().includes(indicator));
-    
-    if (hasExamples) {
-      score += 30;
-      feedback.push('Provided specific examples');
-    } else {
-      feedback.push('Consider adding specific examples');
-    }
+      const prompt = `Question: "${question.question}"
+Candidate's Answer: "${answer}"
 
-    res.status(200).json({
-      success: true,
-      evaluation: {
-        score: Math.min(100, score),
-        feedback,
-        tips: question.tips,
-        criteria: question.evaluationCriteria
+Evaluate this answer and provide feedback.`;
+
+      const aiResponse = await aiService.generateAIResponse(prompt, systemPrompt, []);
+      
+      // Parse AI response
+      let evaluation;
+      try {
+        const jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+          evaluation = JSON.parse(jsonMatch[0]);
+        } else {
+          throw new Error('No JSON found in AI response');
+        }
+      } catch (parseError) {
+        console.error('AI Response Parse Error:', parseError);
+        throw parseError;
       }
-    });
+
+      res.status(200).json({
+        success: true,
+        evaluation: {
+          score: evaluation.score || 70,
+          feedback: evaluation.feedback || ['Good effort'],
+          tips: evaluation.tips || question.tips
+        }
+      });
+    } catch (aiError) {
+      console.error('AI Evaluation Error, falling back to basic evaluation:', aiError);
+      
+      // Fallback to basic evaluation
+      const answerLength = answer.length;
+      const minExpectedLength = 50;
+      
+      let score = 0;
+      let feedback = [];
+
+      if (answerLength >= minExpectedLength) {
+        score += 40;
+        feedback.push('Good length - provided detailed response');
+      } else {
+        feedback.push('Consider providing more detail');
+      }
+
+      const professionalWords = ['experience', 'skills', 'team', 'project', 'achieved'];
+      const hasProfessionalWords = professionalWords.some(word => answer.toLowerCase().includes(word));
+      
+      if (hasProfessionalWords) {
+        score += 30;
+        feedback.push('Used professional language');
+      } else {
+        feedback.push('Try to include more professional terminology');
+      }
+
+      const exampleIndicators = ['example', 'for instance', 'when i'];
+      const hasExamples = exampleIndicators.some(indicator => answer.toLowerCase().includes(indicator));
+      
+      if (hasExamples) {
+        score += 30;
+        feedback.push('Provided specific examples');
+      } else {
+        feedback.push('Consider adding specific examples');
+      }
+
+      res.status(200).json({
+        success: true,
+        evaluation: {
+          score: Math.min(100, score),
+          feedback,
+          tips: question.tips
+        }
+      });
+    }
   } catch (error) {
+    console.error('Evaluation Error:', error);
     res.status(500).json({
       success: false,
       message: error.message

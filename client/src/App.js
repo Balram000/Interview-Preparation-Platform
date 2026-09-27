@@ -14,6 +14,7 @@ import AdminPanel from './pages/AdminPanel';
 import ResumeAnalyzer from './pages/ResumeAnalyzer';
 import CodingRound from './pages/CodingRound';
 import HRInterview from './pages/HRInterview';
+import AIChat from './pages/AIChat';
 import Profile from './pages/Profile';
 import NotFound from './pages/NotFound';
 import PrivateRoute from './components/PrivateRoute';
@@ -77,6 +78,14 @@ function App() {
                   element={
                     <PrivateRoute>
                       <HRInterview />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="/ai-chat"
+                  element={
+                    <PrivateRoute>
+                      <AIChat />
                     </PrivateRoute>
                   }
                 />

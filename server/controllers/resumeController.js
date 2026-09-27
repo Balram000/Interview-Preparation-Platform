@@ -2,21 +2,43 @@ const ai = require('../services/aiProvider');
 const ml = require('../services/mlService');
 
 exports.analyzeResume = async (req, res) => {
-  const { resumeText, targetRole } = req.body;
+  const { resumeText, targetRole, resumePdf, resumeFileName } = req.body;
 
-  if (!resumeText) {
+  if (!resumeText && !resumePdf) {
     return res.status(400).json({
       success: false,
-      message: 'Resume text is required'
+      message: 'Resume text or PDF is required'
     });
   }
 
   const role = targetRole || req.user?.targetRole || 'Full Stack Developer';
 
+  let textToAnalyze = resumeText;
+
+  // If PDF is provided, use it (in a real implementation, you would extract text from PDF)
+  // For now, we'll use the text if available, or note that PDF was uploaded
+  if (resumePdf && !resumeText) {
+    textToAnalyze = `[PDF Resume Uploaded: ${resumeFileName || 'resume.pdf'}]\n\nNote: PDF text extraction not implemented. Please paste resume text for full analysis.`;
+  }
+
+  // Check if AI service is available
+  const ai = require('../services/aiProvider');
+  const aiProvider = require('../services/aiProvider');
+  
+  if (!aiProvider.isEnabled()) {
+    console.log('AI service not available, using ML fallback for resume analysis');
+    const mlAnalysis = buildMlAnalysis(textToAnalyze, role);
+    return res.status(200).json({ 
+      success: true, 
+      analysis: mlAnalysis, 
+      source: 'ml' 
+    });
+  }
+
   const prompt = `Analyze this resume for a ${role} position.
 
 Resume Text:
-${resumeText}
+${textToAnalyze}
 
 Provide analysis in this exact JSON format:
 {
@@ -50,7 +72,7 @@ Provide analysis in this exact JSON format:
     console.error('Resume Analysis Error:', error.message);
     return res.status(200).json({
       success: true,
-      analysis: buildMlAnalysis(resumeText, role),
+      analysis: buildMlAnalysis(textToAnalyze, role),
       source: 'ml'
     });
   }

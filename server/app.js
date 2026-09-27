@@ -17,18 +17,40 @@ const resumeRoutes = require('./routes/resume');
 const codingRoutes = require('./routes/coding');
 const hrRoutes = require('./routes/hr');
 const mlRoutes = require('./routes/ml');
+const aiRoutes = require('./routes/ai');
 const aiProvider = require('./services/aiProvider');
 
 // Initialize Express app
 const app = express();
 
+// Request logging middleware
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    const log = `${req.method} ${req.path} ${res.statusCode} - ${duration}ms`;
+    if (res.statusCode >= 400) {
+      console.error(`✗ ${log}`);
+    } else {
+      console.log(`✓ ${log}`);
+    }
+  });
+  next();
+});
+
 // Security middleware
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: false,
+}));
 
 // Rate limiting
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100
+  max: 100,
+  message: {
+    success: false,
+    message: 'Too many requests from this IP, please try again later'
+  }
 });
 app.use(limiter);
 
@@ -59,6 +81,7 @@ app.use('/api/resume', resumeRoutes);
 app.use('/api/coding', codingRoutes);
 app.use('/api/hr', hrRoutes);
 app.use('/api/ml', mlRoutes);
+app.use('/api/ai', aiRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

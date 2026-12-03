@@ -1,3 +1,5 @@
+const technicalBank = require('./technicalBank');
+
 /**
  * Curated question bank used by `npm run seed:questions`.
  *
@@ -23,7 +25,7 @@ const text = (question, expectedKeywords, explanation, topics) => ({
   topics
 });
 
-const bank = {
+const roleBank = {
   'Frontend Developer': {
     Beginner: [
       mcq(
@@ -784,6 +786,11 @@ const bank = {
       )
     ]
   }
+};
+
+const bank = {
+  ...roleBank,
+  ...technicalBank
 };
 
 /**

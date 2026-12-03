@@ -1,10 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../utils/axios';
-import { MessageSquare, Lightbulb, Send, CheckCircle, ArrowLeft, ArrowRight, Mic, MicOff } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
+import {
+  MessageSquare,
+  Lightbulb,
+  Send,
+  CheckCircle,
+  ArrowRight,
+  Mic,
+  MicOff,
+  BookOpen,
+  HelpCircle,
+  Loader2
+} from 'lucide-react';
 
 const HRInterview = () => {
   const navigate = useNavigate();
+  const { error: showError, info: showInfo } = useToast();
   const [questions, setQuestions] = useState([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answer, setAnswer] = useState('');
@@ -13,24 +26,24 @@ const HRInterview = () => {
   const [submitting, setSubmitting] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
 
-  useEffect(() => {
-    fetchPracticeQuestions();
-  }, []);
-
-  const fetchPracticeQuestions = async () => {
+  const fetchQuestions = useCallback(async () => {
     try {
-      const response = await api.get('/api/hr/practice?count=3');
-      setQuestions(response.data.questions);
-    } catch (error) {
-      console.error('Error fetching HR questions:', error);
+      const response = await api.get('/hr/questions');
+      setQuestions(response.data.questions || []);
+    } catch (err) {
+      showError(err.response?.data?.message || 'Failed to load HR questions');
     } finally {
       setLoading(false);
     }
-  };
+  }, [showError]);
+
+  useEffect(() => {
+    fetchQuestions();
+  }, [fetchQuestions]);
 
   const handleSubmit = async () => {
     if (!answer.trim()) {
-      alert('Please provide an answer');
+      showError('Please provide an answer before submitting');
       return;
     }
 
@@ -38,14 +51,13 @@ const HRInterview = () => {
     const currentQuestion = questions[currentQuestionIndex];
 
     try {
-      const response = await api.post('/api/hr/evaluate', {
+      const response = await api.post('/hr/evaluate', {
         questionId: currentQuestion.id,
-        answer
+        answer: answer.trim()
       });
       setEvaluation(response.data.evaluation);
-    } catch (error) {
-      console.error('Error evaluating answer:', error);
-      alert(error.response?.data?.message || 'Failed to evaluate answer. Please try again.');
+    } catch (err) {
+      showError(err.response?.data?.message || 'Failed to evaluate answer. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -56,23 +68,43 @@ const HRInterview = () => {
     setAnswer('');
 
     if (currentQuestionIndex < questions.length - 1) {
-      setCurrentQuestionIndex(currentQuestionIndex + 1);
+      setCurrentQuestionIndex((prev) => prev + 1);
     } else {
-      navigate('/dashboard');
+      navigate('/performance');
     }
   };
 
-  const toggleRecording = () => {
-    setIsRecording(!isRecording);
+  const toggleVoiceInput = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      showInfo('Voice dictation is not supported in this browser; please type your response.');
+      return;
+    }
+
+    if (isRecording) {
+      setIsRecording(false);
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = false;
+    recognition.onstart = () => setIsRecording(true);
+    recognition.onend = () => setIsRecording(false);
+    recognition.onerror = () => setIsRecording(false);
+    recognition.onresult = (event) => {
+      const transcript = event.results[0]?.[0]?.transcript;
+      if (transcript) {
+        setAnswer((prev) => (prev ? `${prev} ${transcript}` : transcript));
+      }
+    };
+    recognition.start();
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-primary-50 via-white to-secondary-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary-600 border-t-transparent mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading questions...</p>
-        </div>
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <Loader2 className="animate-spin text-indigo-600" size={32} />
       </div>
     );
   }
@@ -80,157 +112,174 @@ const HRInterview = () => {
   const currentQuestion = questions[currentQuestionIndex];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50 via-white to-secondary-50">
-      <header className="bg-white/80 backdrop-blur-lg shadow-sm border-b border-gray-100 sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => navigate('/dashboard')}
-              className="p-2 hover:bg-gray-100 rounded-lg transition text-gray-600 hover:text-gray-900"
-            >
-              <ArrowLeft size={24} />
-            </button>
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center">
-                <MessageSquare className="text-white" size={20} />
-              </div>
-              <h1 className="text-2xl font-bold text-gray-900">HR Interview Practice</h1>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 bg-primary-50 px-4 py-2 rounded-xl">
-            <span className="text-primary-600 font-bold">{currentQuestionIndex + 1}</span>
-            <span className="text-gray-400">/</span>
-            <span className="text-gray-600">{questions.length}</span>
-          </div>
+    <div className="max-w-5xl mx-auto px-4 py-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">HR & Behavioral Practice</h1>
+          <p className="text-sm text-slate-500 mt-1">Practice STAR-structured responses across 10 essential HR interview themes.</p>
         </div>
-      </header>
-
-      <main className="max-w-4xl mx-auto px-4 py-8">
-        <div className="w-full bg-gray-200 rounded-full h-3 mb-8 overflow-hidden">
-          <div
-            className="bg-gradient-to-r from-primary-600 to-primary-700 h-3 rounded-full transition-all duration-500 ease-out"
-            style={{ width: `${((currentQuestionIndex + 1) / questions.length) * 100}%` }}
-          ></div>
+        <div className="px-3.5 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 text-sm font-semibold">
+          {currentQuestionIndex + 1} / {questions.length}
         </div>
+      </div>
 
-        {evaluation ? (
-          <div className="bg-white rounded-2xl p-8 shadow-soft border border-gray-100">
-            <div className="flex items-center justify-between mb-8">
-              <div>
-                <h2 className="text-3xl font-bold text-gray-900 mb-2">Your Feedback</h2>
-                <p className="text-gray-600">AI-powered evaluation of your answer</p>
-              </div>
-              <div className={`text-5xl font-bold ${evaluation.score >= 70 ? 'text-green-600' : evaluation.score >= 50 ? 'text-yellow-600' : 'text-red-600'}`}>
-                {evaluation.score}
-                <span className="text-2xl text-gray-400">/100</span>
-              </div>
+      {/* Topic Selector */}
+      <div className="flex flex-wrap gap-2 mb-6">
+        {questions.map((q, idx) => (
+          <button
+            key={q.id}
+            onClick={() => {
+              setCurrentQuestionIndex(idx);
+              setEvaluation(null);
+              setAnswer('');
+            }}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+              idx === currentQuestionIndex
+                ? 'bg-indigo-600 text-white'
+                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+            }`}
+          >
+            {q.category}
+          </button>
+        ))}
+      </div>
+
+      {evaluation ? (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 md:p-8 space-y-6">
+          <div className="flex items-center justify-between pb-5 border-b border-slate-100">
+            <div>
+              <h2 className="text-xl font-bold text-slate-900">HR Evaluation</h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Evaluator: {evaluation.provider === 'ai' ? 'AI HR Coach' : 'TF-IDF & STAR Heuristic Scorer'}
+              </p>
             </div>
-
-            <div className="mb-8">
-              <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2 text-lg">
-                <CheckCircle className="text-primary-600" size={24} />
-                Feedback
-              </h3>
-              <ul className="space-y-3">
-                {evaluation.feedback.map((item, index) => (
-                  <li key={index} className="flex items-start gap-3 text-gray-700 leading-relaxed">
-                    <span className="w-2 h-2 bg-primary-500 rounded-full mt-2 flex-shrink-0"></span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
+            <div className={`text-4xl font-bold ${evaluation.score >= 70 ? 'text-emerald-600' : evaluation.score >= 50 ? 'text-amber-600' : 'text-red-600'}`}>
+              {evaluation.score}<span className="text-lg text-slate-400">/100</span>
             </div>
-
-            <div className="mb-8">
-              <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2 text-lg">
-                <Lightbulb className="text-yellow-600" size={24} />
-                Tips for Improvement
-              </h3>
-              <ul className="space-y-3">
-                {evaluation.tips.map((tip, index) => (
-                  <li key={index} className="flex items-start gap-3 text-gray-700 leading-relaxed">
-                    <span className="w-2 h-2 bg-yellow-500 rounded-full mt-2 flex-shrink-0"></span>
-                    {tip}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <button
-              onClick={handleNext}
-              className="w-full bg-gradient-to-r from-primary-600 to-primary-700 text-white py-4 rounded-xl font-semibold hover:from-primary-700 hover:to-primary-800 transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2 text-lg"
-            >
-              {currentQuestionIndex < questions.length - 1 ? 'Next Question' : 'Complete Practice'}
-              <ArrowRight size={20} />
-            </button>
           </div>
-        ) : (
-          <div className="bg-white rounded-2xl p-8 shadow-soft border border-gray-100">
-            <div className="mb-6">
-              <span className="inline-block bg-primary-100 text-primary-700 px-3 py-1 rounded-full text-sm font-semibold mb-4">
-                {currentQuestion?.category}
-              </span>
-              <h2 className="text-2xl font-bold text-gray-900 leading-relaxed">{currentQuestion?.question}</h2>
-            </div>
 
-            <div className="mb-8 bg-gradient-to-br from-yellow-50 to-orange-50 rounded-xl p-6 border border-yellow-200">
-              <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
-                <Lightbulb className="text-yellow-600" size={22} />
-                Pro Tips
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[
+              ['Clarity', evaluation.clarity ?? evaluation.score],
+              ['Relevance', evaluation.relevance ?? evaluation.score],
+              ['Structure', evaluation.structure ?? evaluation.score],
+              ['Communication', evaluation.communication ?? evaluation.score]
+            ].map(([label, val]) => (
+              <div key={label} className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-center">
+                <div className="text-xl font-bold text-slate-900">{val}%</div>
+                <div className="text-xs text-slate-500">{label}</div>
+              </div>
+            ))}
+          </div>
+
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900 mb-2 flex items-center gap-1.5">
+              <CheckCircle className="text-indigo-600" size={16} /> Feedback
+            </h3>
+            <ul className="space-y-2">
+              {(evaluation.feedback || []).map((item, idx) => (
+                <li key={idx} className="text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5">{item}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900 mb-2 flex items-center gap-1.5">
+              <Lightbulb className="text-amber-500" size={16} /> Improvement Tips
+            </h3>
+            <ul className="space-y-2">
+              {(evaluation.tips || []).map((tip, idx) => (
+                <li key={idx} className="text-sm text-amber-900 bg-amber-50 border border-amber-100 rounded-xl px-4 py-2.5">{tip}</li>
+              ))}
+            </ul>
+          </div>
+
+          {evaluation.sampleAnswer && (
+            <div className="rounded-xl bg-indigo-50 border border-indigo-200 p-4">
+              <h3 className="text-sm font-semibold text-indigo-900 mb-1 flex items-center gap-1.5">
+                <BookOpen size={15} /> Sample Strong Answer
               </h3>
-              <ul className="space-y-3">
-                {currentQuestion?.tips.map((tip, index) => (
-                  <li key={index} className="flex items-start gap-3 text-gray-700 leading-relaxed">
-                    <span className="w-2 h-2 bg-yellow-500 rounded-full mt-2 flex-shrink-0"></span>
-                    {tip}
-                  </li>
-                ))}
+              <p className="text-sm text-indigo-950 leading-relaxed">{evaluation.sampleAnswer}</p>
+            </div>
+          )}
+
+          {evaluation.followUpQuestions?.length > 0 && (
+            <div className="rounded-xl bg-slate-50 border border-slate-200 p-4">
+              <h3 className="text-sm font-semibold text-slate-900 mb-2 flex items-center gap-1.5">
+                <HelpCircle size={15} className="text-violet-600" /> Likely Follow-Up Questions
+              </h3>
+              <ul className="list-disc list-inside text-sm text-slate-700 space-y-1">
+                {evaluation.followUpQuestions.map((fq, idx) => <li key={idx}>{fq}</li>)}
               </ul>
             </div>
+          )}
 
-            <div className="mb-6">
-              <label className="block text-sm font-bold text-gray-900 mb-3">Your Answer</label>
-              <div className="relative">
-                <textarea
-                  value={answer}
-                  onChange={(e) => setAnswer(e.target.value)}
-                  rows={8}
-                  className="w-full px-4 py-4 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all resize-none text-gray-900 placeholder-gray-400"
-                  placeholder="Type your answer here or use voice input..."
-                />
-                <button
-                  onClick={toggleRecording}
-                  className={`absolute bottom-4 right-4 p-3 rounded-xl transition-all ${
-                    isRecording 
-                      ? 'bg-red-500 text-white hover:bg-red-600 shadow-lg' 
-                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                  }`}
-                >
-                  {isRecording ? <MicOff size={22} /> : <Mic size={22} />}
-                </button>
-              </div>
-            </div>
-
-            <button
-              onClick={handleSubmit}
-              disabled={submitting || !answer.trim()}
-              className="w-full bg-gradient-to-r from-primary-600 to-primary-700 text-white py-4 rounded-xl font-semibold hover:from-primary-700 hover:to-primary-800 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-lg"
-            >
-              {submitting ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Evaluating...
-                </>
-              ) : (
-                <>
-                  Submit Answer
-                  <Send size={20} />
-                </>
-              )}
-            </button>
+          <button
+            onClick={handleNext}
+            className="w-full bg-indigo-600 text-white py-3.5 rounded-xl font-semibold hover:bg-indigo-700 transition flex items-center justify-center gap-2"
+          >
+            {currentQuestionIndex < questions.length - 1 ? 'Next HR Question' : 'View Performance Analytics'}
+            <ArrowRight size={18} />
+          </button>
+        </div>
+      ) : (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 md:p-8 space-y-6">
+          <div>
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-3">
+              <MessageSquare size={13} /> {currentQuestion?.category}
+            </span>
+            <h2 className="text-xl font-bold text-slate-900">{currentQuestion?.question}</h2>
           </div>
-        )}
-      </main>
+
+          <div className="rounded-xl bg-amber-50 border border-amber-200 p-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-amber-800 mb-2 flex items-center gap-1.5">
+              <Lightbulb size={14} /> Preparation Tips
+            </h3>
+            <ul className="space-y-1 text-sm text-amber-950">
+              {currentQuestion?.tips?.map((tip, idx) => <li key={idx}>• {tip}</li>)}
+            </ul>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-slate-700 mb-2">Your Response</label>
+            <div className="relative">
+              <textarea
+                value={answer}
+                onChange={(e) => setAnswer(e.target.value)}
+                rows={7}
+                placeholder="Structure your response clearly (Situation, Task, Action, Result)..."
+                className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 outline-none resize-none"
+              />
+              <button
+                type="button"
+                onClick={toggleVoiceInput}
+                title="Voice dictation (Web Speech API)"
+                className={`absolute bottom-3 right-3 p-2.5 rounded-xl transition ${
+                  isRecording ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {isRecording ? <MicOff size={18} /> : <Mic size={18} />}
+              </button>
+            </div>
+          </div>
+
+          <button
+            onClick={handleSubmit}
+            disabled={submitting || !answer.trim()}
+            className="w-full bg-indigo-600 text-white py-3.5 rounded-xl font-semibold hover:bg-indigo-700 transition flex items-center justify-center gap-2 disabled:opacity-50"
+          >
+            {submitting ? (
+              <>
+                <Loader2 className="animate-spin" size={18} /> Evaluating...
+              </>
+            ) : (
+              <>
+                Submit Answer <Send size={18} />
+              </>
+            )}
+          </button>
+        </div>
+      )}
     </div>
   );
 };

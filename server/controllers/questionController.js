@@ -1,201 +1,229 @@
 const Question = require('../models/Question');
+const Progress = require('../models/Progress');
+const Assessment = require('../models/Assessment');
+const { evaluateAnswer } = require('../services/aiService');
+const asyncHandler = require('../utils/asyncHandler');
 
-// Predefined JavaScript questions
-const javascriptQuestions = [
-  {
-    id: 1,
-    category: 'JavaScript',
-    difficulty: 'Beginner',
-    type: 'Text',
-    question: 'What is the difference between var, let, and const in JavaScript?',
-    options: [],
-    correctAnswer: 'var is function-scoped and can be redeclared, let is block-scoped and can be reassigned but not redeclared, const is block-scoped and cannot be reassigned or redeclared.',
-    explanation: 'var has function scope and hoisting, let and const have block scope. const cannot be reassigned after declaration.',
-    topics: ['Variables', 'Scope', 'ES6'],
-    expectedKeywords: ['scope', 'block', 'function', 'reassign']
-  },
-  {
-    id: 2,
-    category: 'JavaScript',
-    difficulty: 'Beginner',
-    type: 'Text',
-    question: 'What is a closure in JavaScript?',
-    options: [],
-    correctAnswer: 'A closure is a function that has access to variables from its outer (enclosing) scope, even after the outer function has returned.',
-    explanation: 'Closures allow functions to access variables from their lexical scope, enabling data privacy and function factories.',
-    topics: ['Closures', 'Functions', 'Scope'],
-    expectedKeywords: ['function', 'scope', 'access', 'variables']
-  },
-  {
-    id: 3,
-    category: 'JavaScript',
-    difficulty: 'Intermediate',
-    type: 'Text',
-    question: 'Explain the concept of "this" in JavaScript and how it changes in different contexts.',
-    options: [],
-    correctAnswer: '"this" refers to the object that is executing the current function. In global scope, it refers to window; in methods, it refers to the object; in arrow functions, it inherits from the enclosing scope.',
-    explanation: 'The value of "this" is determined by how a function is called: call, apply, bind, or implicit binding.',
-    topics: ['this', 'Context', 'Functions'],
-    expectedKeywords: ['context', 'object', 'scope', 'arrow']
-  },
-  {
-    id: 4,
-    category: 'JavaScript',
-    difficulty: 'Intermediate',
-    type: 'Text',
-    question: 'What is the difference between == and === in JavaScript?',
-    options: [],
-    correctAnswer: '== checks for equality with type coercion, while === checks for strict equality without type coercion.',
-    explanation: '=== is preferred as it avoids unexpected type conversions and is more predictable.',
-    topics: ['Operators', 'Equality', 'Type Coercion'],
-    expectedKeywords: ['type', 'coercion', 'strict', 'equality']
-  },
-  {
-    id: 5,
-    category: 'JavaScript',
-    difficulty: 'Advanced',
-    type: 'Text',
-    question: 'Explain the event loop in JavaScript and how it handles asynchronous operations.',
-    options: [],
-    correctAnswer: 'The event loop is a mechanism that allows JavaScript to perform non-blocking operations by offloading tasks to the browser/Node.js APIs and using a callback queue to handle results.',
-    explanation: 'The event loop continuously checks the call stack and callback queue, pushing callbacks to the stack when it\'s empty.',
-    topics: ['Event Loop', 'Asynchronous', 'Callbacks'],
-    expectedKeywords: ['async', 'queue', 'stack', 'callback']
-  },
-  {
-    id: 6,
-    category: 'JavaScript',
-    difficulty: 'Advanced',
-    type: 'Text',
-    question: 'What are Promises and async/await in JavaScript?',
-    options: [],
-    correctAnswer: 'Promises represent the eventual completion of an async operation. async/await is syntactic sugar over Promises, making async code look synchronous.',
-    explanation: 'Promises have three states: pending, fulfilled, rejected. async/await makes error handling easier with try/catch.',
-    topics: ['Promises', 'Async/Await', 'Asynchronous'],
-    expectedKeywords: ['promise', 'async', 'await', 'resolve']
-  }
+const TECHNICAL_CATEGORIES = [
+  'Java',
+  'JavaScript',
+  'React',
+  'Node.js',
+  'Express.js',
+  'MongoDB',
+  'MySQL',
+  'DBMS',
+  'Operating Systems',
+  'Computer Networks',
+  'OOP',
+  'DSA',
+  'System Design',
+  'AI/ML'
 ];
 
-// Predefined Full Stack Developer questions
-const fullStackQuestions = [
-  {
-    id: 7,
-    category: 'Full Stack',
-    difficulty: 'Beginner',
-    type: 'Text',
-    question: 'What is the difference between frontend and backend development?',
-    options: [],
-    correctAnswer: 'Frontend deals with user interface and experience (HTML, CSS, JavaScript), while backend handles server-side logic, databases, and APIs.',
-    explanation: 'Frontend runs in the browser, backend runs on the server. They communicate via HTTP requests.',
-    topics: ['Architecture', 'Frontend', 'Backend'],
-    expectedKeywords: ['ui', 'server', 'client', 'api']
-  },
-  {
-    id: 8,
-    category: 'Full Stack',
-    difficulty: 'Beginner',
-    type: 'Text',
-    question: 'What is REST API and how does it work?',
-    options: [],
-    correctAnswer: 'REST (Representational State Transfer) is an architectural style for designing networked applications using HTTP methods like GET, POST, PUT, DELETE.',
-    explanation: 'REST APIs use standard HTTP methods to perform CRUD operations on resources identified by URIs.',
-    topics: ['API', 'REST', 'HTTP'],
-    expectedKeywords: ['http', 'methods', 'resources', 'crud']
-  },
-  {
-    id: 9,
-    category: 'Full Stack',
-    difficulty: 'Intermediate',
-    type: 'Text',
-    question: 'Explain the difference between SQL and NoSQL databases.',
-    options: [],
-    correctAnswer: 'SQL databases are relational, use tables, and have fixed schemas. NoSQL databases are non-relational, use documents/key-value pairs, and have flexible schemas.',
-    explanation: 'SQL examples: MySQL, PostgreSQL. NoSQL examples: MongoDB, Redis. Choose based on data structure and scalability needs.',
-    topics: ['Databases', 'SQL', 'NoSQL'],
-    expectedKeywords: ['relational', 'schema', 'document', 'table']
-  },
-  {
-    id: 10,
-    category: 'Full Stack',
-    difficulty: 'Intermediate',
-    type: 'Text',
-    question: 'What is authentication vs authorization?',
-    options: [],
-    correctAnswer: 'Authentication verifies who a user is (login), authorization determines what they can do (permissions).',
-    explanation: 'AuthN = "Who are you?", AuthZ = "What can you do?". Common methods: JWT, OAuth, sessions.',
-    topics: ['Security', 'Authentication', 'Authorization'],
-    expectedKeywords: ['login', 'permission', 'jwt', 'oauth']
-  },
-  {
-    id: 11,
-    category: 'Full Stack',
-    difficulty: 'Advanced',
-    type: 'Text',
-    question: 'Explain microservices architecture and its pros/cons compared to monolithic architecture.',
-    options: [],
-    correctAnswer: 'Microservices break applications into small, independent services. Pros: scalability, independent deployment. Cons: complexity, network latency.',
-    explanation: 'Monolithic: single codebase, easier to start. Microservices: better for large teams, complex deployments.',
-    topics: ['Architecture', 'Microservices', 'Scalability'],
-    expectedKeywords: ['services', 'independent', 'deployment', 'scalability']
-  },
-  {
-    id: 12,
-    category: 'Full Stack',
-    difficulty: 'Advanced',
-    type: 'Text',
-    question: 'How do you handle state management in a full-stack application?',
-    options: [],
-    correctAnswer: 'Frontend state: Redux, Context API, Zustand. Backend state: Database, cache (Redis). Sync via APIs and real-time connections.',
-    explanation: 'Choose based on complexity. Local state for components, global state for app-wide data, server state for persistence.',
-    topics: ['State Management', 'Frontend', 'Backend'],
-    expectedKeywords: ['redux', 'context', 'database', 'cache']
+exports.getQuestions = asyncHandler(async (req, res) => {
+  const { category, difficulty, type, search, page = 1, limit = 50 } = req.query;
+  const safePage = Math.max(1, Number(page) || 1);
+  const safeLimit = Math.min(100, Math.max(1, Number(limit) || 50));
+
+  const filter = { isActive: true };
+  if (category) filter.category = category;
+  if (difficulty) filter.difficulty = difficulty;
+  if (type) filter.type = type;
+  if (search && String(search).trim()) {
+    const regex = new RegExp(String(search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    filter.$or = [{ question: regex }, { explanation: regex }, { topics: regex }];
   }
-];
 
-exports.getQuestions = async (req, res) => {
-  try {
-    const { category, difficulty, type } = req.query;
-    
-    let questions = [...javascriptQuestions, ...fullStackQuestions];
-    
-    if (category) {
-      questions = questions.filter(q => q.category.toLowerCase() === category.toLowerCase());
-    }
-    if (difficulty) {
-      questions = questions.filter(q => q.difficulty === difficulty);
-    }
-    if (type) {
-      questions = questions.filter(q => q.type === type);
-    }
+  const [questions, total] = await Promise.all([
+    Question.find(filter)
+      .sort({ difficulty: 1, createdAt: 1 })
+      .skip((safePage - 1) * safeLimit)
+      .limit(safeLimit)
+      .lean(),
+    Question.countDocuments(filter)
+  ]);
 
-    res.status(200).json({
-      success: true,
-      count: questions.length,
-      questions
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
+  res.status(200).json({
+    success: true,
+    count: questions.length,
+    questions,
+    pagination: {
+      page: safePage,
+      limit: safeLimit,
+      total,
+      pages: Math.ceil(total / safeLimit)
+    }
+  });
+});
+
+exports.getCategoriesOverview = asyncHandler(async (req, res) => {
+  const [counts, userProgress] = await Promise.all([
+    Question.aggregate([
+      { $match: { isActive: true } },
+      { $group: { _id: '$category', total: { $sum: 1 } } }
+    ]),
+    Progress.find({ user: req.user.id }).lean()
+  ]);
+
+  const countMap = new Map(counts.map((c) => [c._id, c.total]));
+  const progressMap = new Map(userProgress.map((p) => [p.category, p]));
+
+  const categories = TECHNICAL_CATEGORIES.map((name) => {
+    const total = countMap.get(name) || 0;
+    const prog = progressMap.get(name);
+    const completedCount = prog?.completedQuestions?.length || 0;
+    return {
+      category: name,
+      totalQuestions: total,
+      completedCount,
+      completionRate: total > 0 ? Math.min(100, Math.round((completedCount / total) * 100)) : 0,
+      practiceAttempts: prog?.practiceAttempts || 0,
+      bestPracticeScore: prog?.bestPracticeScore || 0,
+      completedQuestionIds: (prog?.completedQuestions || []).map((id) => id.toString())
+    };
+  });
+
+  res.status(200).json({
+    success: true,
+    categories
+  });
+});
+
+exports.toggleQuestionComplete = asyncHandler(async (req, res) => {
+  const question = await Question.findById(req.params.id);
+  if (!question) {
+    return res.status(404).json({ success: false, message: 'Question not found' });
   }
-};
 
-exports.createQuestion = async (req, res) => {
-  try {
-    const question = await Question.create({
-      ...req.body,
-      createdBy: req.user.id
+  let progress = await Progress.findOne({ user: req.user.id, category: question.category });
+  if (!progress) {
+    progress = await Progress.create({
+      user: req.user.id,
+      category: question.category,
+      completedQuestions: [question._id]
     });
-
-    res.status(201).json({
-      success: true,
-      question
-    });
-  } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message
-    });
+  } else {
+    const alreadyDone = progress.completedQuestions.some((id) => id.toString() === question._id.toString());
+    if (alreadyDone) {
+      progress.completedQuestions = progress.completedQuestions.filter((id) => id.toString() !== question._id.toString());
+    } else {
+      progress.completedQuestions.push(question._id);
+    }
+    progress.lastPracticedAt = new Date();
+    await progress.save();
   }
-};
+
+  res.status(200).json({
+    success: true,
+    progress
+  });
+});
+
+exports.submitPracticeAnswer = asyncHandler(async (req, res) => {
+  const { questionId, answer } = req.body;
+  if (!questionId || !answer || !String(answer).trim()) {
+    return res.status(400).json({ success: false, message: 'questionId and answer are required' });
+  }
+
+  const question = await Question.findById(questionId);
+  if (!question) {
+    return res.status(404).json({ success: false, message: 'Question not found' });
+  }
+
+  const trimmed = String(answer).trim();
+  let evaluation;
+
+  if (question.type === 'MCQ' && question.options?.length > 0) {
+    const correctOpt = question.options.find((o) => o.isCorrect)?.option || question.correctAnswer;
+    const isCorrect = trimmed.toLowerCase() === String(correctOpt || '').trim().toLowerCase();
+    const score = isCorrect ? 100 : 0;
+    evaluation = {
+      score,
+      technicalAccuracy: score,
+      conceptualUnderstanding: score,
+      relevance: 100,
+      completeness: score,
+      communication: 100,
+      problemSolving: score,
+      strengths: isCorrect ? ['Correct option selected'] : [],
+      weaknesses: isCorrect ? [] : [`Expected "${correctOpt}"`],
+      missingConcepts: isCorrect ? [] : (question.topics || []),
+      suggestedAnswer: `${correctOpt}. ${question.explanation || ''}`,
+      provider: 'mcq-deterministic'
+    };
+  } else {
+    evaluation = await evaluateAnswer(
+      question.question,
+      trimmed,
+      question.expectedKeywords || [],
+      question.correctAnswer || question.explanation || ''
+    );
+  }
+
+  await Assessment.create({
+    user: req.user.id,
+    type: 'technical_practice',
+    category: question.category,
+    difficulty: question.difficulty,
+    title: question.question,
+    promptOrQuestion: question.question,
+    submissionText: trimmed,
+    score: evaluation.score,
+    feedback: evaluation
+  });
+
+  const updateQuery = {
+    $inc: { practiceAttempts: 1 },
+    $max: { bestPracticeScore: evaluation.score },
+    $set: { lastPracticeScore: evaluation.score, lastPracticedAt: new Date() }
+  };
+  if (evaluation.score >= 60) {
+    updateQuery.$addToSet = { completedQuestions: question._id };
+  }
+
+  const progress = await Progress.findOneAndUpdate(
+    { user: req.user.id, category: question.category },
+    updateQuery,
+    { upsert: true, new: true }
+  );
+
+  res.status(200).json({
+    success: true,
+    evaluation,
+    progress
+  });
+});
+
+exports.createQuestion = asyncHandler(async (req, res) => {
+  const question = await Question.create({
+    ...req.body,
+    createdBy: req.user.id
+  });
+
+  res.status(201).json({
+    success: true,
+    question
+  });
+});
+
+exports.updateQuestion = asyncHandler(async (req, res) => {
+  const question = await Question.findByIdAndUpdate(req.params.id, req.body, {
+    new: true,
+    runValidators: true
+  });
+
+  if (!question) {
+    return res.status(404).json({ success: false, message: 'Question not found' });
+  }
+
+  res.status(200).json({ success: true, question });
+});
+
+exports.deleteQuestion = asyncHandler(async (req, res) => {
+  const question = await Question.findByIdAndDelete(req.params.id);
+  if (!question) {
+    return res.status(404).json({ success: false, message: 'Question not found' });
+  }
+  res.status(200).json({ success: true, message: 'Question deleted' });
+});

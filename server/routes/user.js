@@ -1,15 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const { protect } = require('../middlewares/auth');
+const { getMe, updateProfile } = require('../controllers/authController');
+const { validate } = require('../middlewares/validator');
+const { updateProfileValidation } = require('../validators/authValidator');
 
-router.get('/profile', protect, async (req, res) => {
-  try {
-    const User = require('../models/User');
-    const user = await User.findById(req.user.id).select('-password');
-    res.status(200).json({ success: true, user });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
+router.get('/profile', protect, getMe);
+router.put('/profile', protect, updateProfileValidation, validate, updateProfile);
 
 module.exports = router;

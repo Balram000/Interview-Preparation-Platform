@@ -1,20 +1,38 @@
 const mongoose = require('mongoose');
 
+const QUESTION_CATEGORIES = [
+  'Frontend Developer',
+  'Backend Developer',
+  'Full Stack Developer',
+  'MERN Stack',
+  'Java Developer',
+  'Cyber Security Analyst',
+  'Data Analyst',
+  'AI/ML Engineer',
+  'HR Interview',
+  'System Design',
+  'DSA Round',
+  'Company Specific',
+  'Java',
+  'JavaScript',
+  'React',
+  'Node.js',
+  'Express.js',
+  'MongoDB',
+  'MySQL',
+  'DBMS',
+  'Operating Systems',
+  'Computer Networks',
+  'OOP',
+  'DSA',
+  'AI/ML'
+];
+
 const questionSchema = new mongoose.Schema({
   category: {
     type: String,
     required: true,
-    enum: [
-      'Frontend Developer',
-      'Backend Developer',
-      'Full Stack Developer',
-      'Java Developer',
-      'Cyber Security Analyst',
-      'Data Analyst',
-      'HR Interview',
-      'System Design',
-      'DSA Round'
-    ]
+    enum: QUESTION_CATEGORIES
   },
   difficulty: {
     type: String,
@@ -28,7 +46,8 @@ const questionSchema = new mongoose.Schema({
   },
   question: {
     type: String,
-    required: true
+    required: true,
+    trim: true
   },
   options: [{
     option: {
@@ -45,6 +64,13 @@ const questionSchema = new mongoose.Schema({
   explanation: {
     type: String
   },
+  example: {
+    type: String,
+    default: ''
+  },
+  followUpQuestions: [{
+    type: String
+  }],
   topics: [{
     type: String
   }],
@@ -74,4 +100,8 @@ const questionSchema = new mongoose.Schema({
   timestamps: true
 });
 
+questionSchema.index({ category: 1, difficulty: 1, isActive: 1 });
+questionSchema.index({ type: 1, isActive: 1 });
+
 module.exports = mongoose.model('Question', questionSchema);
+module.exports.QUESTION_CATEGORIES = QUESTION_CATEGORIES;

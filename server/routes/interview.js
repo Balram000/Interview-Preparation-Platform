@@ -1,7 +1,14 @@
 const express = require('express');
 const router = express.Router();
 const { protect } = require('../middlewares/auth');
-const { createInterview, startInterview, submitAnswer, completeInterview, getInterview, getUserInterviews } = require('../controllers/interviewController');
+const {
+  createInterview,
+  startInterview,
+  submitAnswer,
+  completeInterview,
+  getInterview,
+  getUserInterviews
+} = require('../controllers/interviewController');
 
 router.post('/', protect, createInterview);
 router.put('/:id/start', protect, startInterview);

@@ -76,4 +76,7 @@ const performanceSchema = new mongoose.Schema({
   timestamps: true
 });
 
+performanceSchema.index({ user: 1, category: 1 });
+performanceSchema.index({ user: 1, lastUpdated: -1 });
+
 module.exports = mongoose.model('Performance', performanceSchema);

@@ -1,5 +1,33 @@
 const mongoose = require('mongoose');
 
+const INTERVIEW_CATEGORIES = [
+  'Frontend Developer',
+  'Backend Developer',
+  'Full Stack Developer',
+  'MERN Stack',
+  'Java Developer',
+  'Cyber Security Analyst',
+  'Data Analyst',
+  'AI/ML Engineer',
+  'HR Interview',
+  'System Design',
+  'DSA Round',
+  'Company Specific',
+  'Java',
+  'JavaScript',
+  'React',
+  'Node.js',
+  'Express.js',
+  'MongoDB',
+  'MySQL',
+  'DBMS',
+  'Operating Systems',
+  'Computer Networks',
+  'OOP',
+  'DSA',
+  'AI/ML'
+];
+
 const interviewSchema = new mongoose.Schema({
   user: {
     type: mongoose.Schema.Types.ObjectId,
@@ -9,17 +37,17 @@ const interviewSchema = new mongoose.Schema({
   role: {
     type: String,
     required: true,
-    enum: [
-      'Frontend Developer',
-      'Backend Developer',
-      'Full Stack Developer',
-      'Java Developer',
-      'Cyber Security Analyst',
-      'Data Analyst',
-      'HR Interview',
-      'System Design',
-      'DSA Round'
-    ]
+    enum: INTERVIEW_CATEGORIES
+  },
+  category: {
+    type: String,
+    default: 'Technical',
+    trim: true
+  },
+  experienceLevel: {
+    type: String,
+    enum: ['Beginner', 'Intermediate', 'Advanced'],
+    default: 'Beginner'
   },
   difficulty: {
     type: String,
@@ -30,6 +58,18 @@ const interviewSchema = new mongoose.Schema({
     type: String,
     enum: ['MCQ', 'Text', 'Voice', 'Video'],
     default: 'Text'
+  },
+  questionCount: {
+    type: Number,
+    default: 5,
+    min: 1,
+    max: 20
+  },
+  requestedDuration: {
+    type: Number,
+    default: 15,
+    min: 5,
+    max: 120
   },
   status: {
     type: String,
@@ -48,12 +88,20 @@ const interviewSchema = new mongoose.Schema({
     aiFeedback: {
       score: Number,
       accuracy: Number,
-      communication: Number,
-      confidence: Number,
+      technicalAccuracy: Number,
+      conceptualUnderstanding: Number,
+      relevance: Number,
       completeness: Number,
+      communication: Number,
+      problemSolving: Number,
+      confidence: Number,
+      strengths: [String],
+      weaknesses: [String],
       missingConcepts: [String],
       suggestions: [String],
-      strengths: [String]
+      suggestedAnswer: String,
+      recommendedTopics: [String],
+      provider: String
     },
     timeTaken: {
       type: Number,
@@ -84,6 +132,11 @@ const interviewSchema = new mongoose.Schema({
   },
   weakTopics: [String],
   strongTopics: [String],
+  overallFeedback: {
+    type: String,
+    default: ''
+  },
+  recommendations: [String],
   createdAt: {
     type: Date,
     default: Date.now
@@ -92,4 +145,8 @@ const interviewSchema = new mongoose.Schema({
   timestamps: true
 });
 
+interviewSchema.index({ user: 1, createdAt: -1 });
+interviewSchema.index({ user: 1, status: 1 });
+
 module.exports = mongoose.model('Interview', interviewSchema);
+module.exports.INTERVIEW_CATEGORIES = INTERVIEW_CATEGORIES;

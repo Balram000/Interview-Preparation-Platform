@@ -270,22 +270,12 @@ Make sure the response is valid JSON only, no extra text.`;
 
     const response = await aiService.generateAIResponse(prompt, systemPrompt, []);
 
-    // Parse the AI response to extract JSON
     let questionData;
     try {
-      // Try to extract JSON from the response
-      const jsonMatch = response.match(/\{[\s\S]*\}/);
-      if (jsonMatch) {
-        questionData = JSON.parse(jsonMatch[0]);
-      } else {
-        // Fallback to predefined questions
-        const fallback = fallbackQuestions[difficulty] || fallbackQuestions.Beginner;
-        questionData = fallback;
-      }
+      questionData = aiService.extractJson(response);
     } catch (parseError) {
-      console.error('JSON Parse Error:', parseError);
-      const fallback = fallbackQuestions[difficulty] || fallbackQuestions.Beginner;
-      questionData = fallback;
+      console.error('JSON Parse Error:', parseError.message);
+      questionData = fallbackQuestions[difficulty] || fallbackQuestions.Beginner;
     }
 
     res.json({

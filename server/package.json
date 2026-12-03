@@ -33,10 +33,12 @@
     "mongoose": "^8.0.0",
     "multer": "^1.4.5-lts.1",
     "openai": "^4.20.0",
+    "pdf-parse": "^1.1.1",
     "socket.io": "^4.6.0"
   },
   "devDependencies": {
     "jest": "^29.7.0",
-    "nodemon": "^3.0.1"
+    "nodemon": "^3.0.1",
+    "supertest": "^7.3.2"
   }
 }

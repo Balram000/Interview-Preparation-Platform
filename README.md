@@ -1,122 +1,88 @@
-# AI Interview Preparation Platform
+# InterviewAI Pro
 
-An advanced full-stack web application for practicing technical interviews with AI feedback.
+A production-oriented, full-stack MERN + AI/ML Interview Preparation Platform for technical, DSA, system design, resume, and HR interview readiness.
 
-## Features
+## Core Capabilities
 
-- User Authentication (JWT)
-- Role-based Interviews (9 roles)
-- AI Question Generator (Groq / OpenAI)
-- Mock Interview Engine (MCQ, Text) backed by a seeded 108-question bank (9 roles × 3 difficulties)
-- AI Answer Evaluation (Groq with OpenAI fallback)
-- ML Insights: readiness prediction, weak-topic clustering, adaptive difficulty
-- AI/ML generated personalised study plan
-- Performance Analytics
-- Resume Analyzer
-- Coding Round
-- HR Interview Practice
-- Admin Panel
+- **Authentication & RBAC:** JWT authentication, bcrypt password hashing, forgot/reset password flow, profile management, rate limiting, `express-validator` input checks, and admin role guards.
+- **AI Mock Interviews (`/interview`):** Configurable role/track, experience level, difficulty, Text or MCQ mode, question count, duration, 6-dimension evaluation (`technicalAccuracy`, `conceptualUnderstanding`, `relevance`, `completeness`, `communication`, `problemSolving`), missing concepts, suggested improved answers, and final reports.
+- **Technical Prep Hub (`/technical-prep`):** 14 categorized tracks (`Java`, `JavaScript`, `React`, `Node.js`, `Express.js`, `MongoDB`, `MySQL`, `DBMS`, `Operating Systems`, `Computer Networks`, `OOP`, `DSA`, `System Design`, `AI/ML`) with Beginner/Intermediate/Advanced filters, explanations, examples, follow-ups, and persistent completion progress.
+- **HR & Behavioral Practice (`/hr-interview`):** 10 core HR interview themes evaluated on clarity, relevance, STAR structure, and communication, with sample answers and follow-ups.
+- **PDF Resume Analyzer (`/resume-analyzer`):** Secure in-memory PDF parsing (`multer` + `pdf-parse`), ATS/completeness checks, Job Description TF-IDF matching, extracted skills/projects, and project-based interview questions.
+- **DSA Coding Analysis (`/coding-round`):** Java and JavaScript DSA problems evaluated via static/AI code & Big-O complexity analysis (never executing untrusted user code on the server) with persistent submission history.
+- **In-Process ML Engine (`server/services/mlService.js`):** TF-IDF + Cosine Similarity answer scoring, K-means weak/strong topic clustering, Logistic Regression readiness prediction (with explicit sample-size confidence and limitations), and adaptive difficulty recommendations.
+- **Personalized Study Planner (`/study-plan`):** Multi-day schedules tailored to weak topic clusters, daily study hours, weekly assessments, and completion streaks.
+- **Analytics Dashboard & Admin Console (`/dashboard`, `/performance`, `/admin`):** Real MongoDB-backed Recharts visualizations, user moderation, question bank CRUD, and AI/DB health monitoring.
 
-## Tech Stack
+## Technology Stack
 
-**Frontend:** React 18, Tailwind CSS, Recharts, Lucide Icons
-**Backend:** Node.js, Express, MongoDB
-**AI:** Groq (primary) with OpenAI fallback
-**ML:** in-process models (TF-IDF + cosine similarity, k-means, logistic regression) — no Python service needed, and used automatically as a fallback when no LLM key is configured
+- **Frontend:** React 18, React Router v7, Tailwind CSS (`#4F46E5` Indigo / `#7C3AED` Violet / `#F8FAFC` Canvas), Lucide Icons, Recharts, Axios
+- **Backend:** Node.js, Express.js, JWT, bcryptjs, express-validator, Helmet, express-rate-limit, Multer, pdf-parse
+- **Database:** MongoDB & Mongoose (`User`, `Interview`, `Question`, `Answer`, `Resume`, `StudyPlan`, `Progress`, `Assessment`, `Performance`)
+- **AI & ML:** Groq API (primary) + OpenAI API (fallback) + in-process JS ML models
+- **DevOps:** Docker, Docker Compose, Nginx, GitHub Actions CI, AWS EC2 deployment
 
-## Installation
+## Local Installation
 
-### Backend
+### 1. Backend Setup
 ```bash
 cd server
 npm install
-```
-
-Configure `server/.env` (copy `server/.env.example`):
-```bash
 cp .env.example .env
 ```
 
-### Frontend
-```bash
-cd client
-npm install
+Edit `server/.env`:
+```env
+PORT=5000
+NODE_ENV=development
+MONGODB_URI=mongodb://localhost:27017/ai-interview-prep
+JWT_SECRET=your_long_random_secret
+JWT_EXPIRE=30d
+CLIENT_URL=http://localhost:3000
+GROQ_API_KEY=
+OPENAI_API_KEY=
 ```
 
-Create `client/.env` (copy `client/.env.example`):
+Seed the curated question bank and optional admin account:
 ```bash
-cp .env.example .env
-```
-
-## Running
-
-**Start MongoDB**
-
-**Seed the question bank and admin user** (idempotent, safe to re-run):
-```bash
-cd server
 npm run seed:questions
 npm run seed:admin
+npm run dev
 ```
 
-**Start Backend:**
-```bash
-cd server
-npm start
-```
-
-**Start Frontend:**
+### 2. Frontend Setup
 ```bash
 cd client
+npm install
+cp .env.example .env
 npm start
 ```
 
-Access at `http://localhost:3000`
+Open `http://localhost:3000`.
 
-**Run backend tests:**
+## Running Tests
+
 ```bash
+# Backend unit, validation, ML & controller tests
 cd server
 npm test
+
+# Frontend component tests & production bundle
+cd client
+npm test -- --watchAll=false
+npm run build
 ```
 
-## ML API
+## Documentation
 
-All routes require a bearer token.
+- [System Architecture](docs/architecture/ARCHITECTURE.md)
+- [REST API Reference](docs/api/API.md)
+- [AWS EC2 + Docker Deployment Guide](docs/deployment/AWS_EC2_DEPLOYMENT.md)
 
-| Method | Route | Description |
-| --- | --- | --- |
-| POST | `/api/ml/score-answer` | TF-IDF + keyword scoring of an answer against a reference |
-| POST | `/api/ml/resume-match` | Resume vs. role skill-gap analysis |
-| GET | `/api/ml/readiness` | Logistic-regression readiness prediction trained on your history |
-| GET | `/api/ml/recommendations` | k-means weak/strong topic clusters and next difficulty |
-| GET | `/api/ml/study-plan?days=7` | AI study plan seeded by ML-derived weak topics |
-
-The UI for these lives at `/insights`.
-
-## Deployment
-
-### Docker Compose (full stack incl. MongoDB)
+## Docker Compose Quick Start
 
 ```bash
-cp server/.env.example server/.env   # optional: provide GROQ_API_KEY / OPENAI_API_KEY
 JWT_SECRET=$(openssl rand -hex 32) docker compose up --build
 ```
 
-The client is served by nginx on http://localhost:8080 and proxies `/api` to the API container.
-The API container seeds the question bank on start (idempotent), so interviews work immediately.
-
-### Render
-
-`render.yaml` provisions the API (`/api/health` health check) and the static client as a blueprint.
-Set `MONGODB_URI`, `CLIENT_URL`, `REACT_APP_API_URL` and, optionally, `GROQ_API_KEY` / `OPENAI_API_KEY` in the dashboard.
-After the first deploy, run `npm run seed:questions` once from the service shell to load the question bank.
-
-### Single-process deployment
-
-If `client/build` exists, the API serves it (with SPA fallback), so `npm run build` in `client/` and
-starting the server is enough for a one-service deploy.
-
-### Notes
-
-- `CLIENT_URL` accepts a comma-separated list of allowed CORS origins.
-- CI (`.github/workflows/ci.yml`) runs the backend jest suite and a production client build on every PR.
+Frontend serves on `http://localhost:8080` via Nginx and proxies `/api/*` to the Express API.

@@ -1,38 +1,40 @@
 require('dotenv').config();
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
+const config = require('./config/config');
 const User = require('./models/User');
 
 const createAdmin = async () => {
   try {
-    await mongoose.connect(process.env.MONGODB_URI);
+    await mongoose.connect(config.mongoUri);
     console.log('MongoDB Connected');
 
-    // Check if admin already exists
-    const existingAdmin = await User.findOne({ email: 'admin@interviewprep.com' });
+    const adminEmail = process.env.ADMIN_EMAIL || 'admin@interviewprep.com';
+    const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+
+    const existingAdmin = await User.findOne({ email: adminEmail });
     if (existingAdmin) {
       console.log('Admin user already exists');
+      await mongoose.disconnect();
       process.exit(0);
     }
 
-    // Create admin user
-    const admin = await User.create({
+    await User.create({
       name: 'Admin User',
-      email: 'admin@interviewprep.com',
-      password: 'admin123',
+      email: adminEmail,
+      password: adminPassword,
       role: 'admin',
       targetRole: 'Full Stack Developer',
       experienceLevel: 'Advanced'
     });
 
     console.log('Admin user created successfully:');
-    console.log('Email: admin@interviewprep.com');
-    console.log('Password: admin123');
+    console.log(`Email: ${adminEmail}`);
     console.log('Role: admin');
 
+    await mongoose.disconnect();
     process.exit(0);
   } catch (error) {
-    console.error('Error creating admin:', error);
+    console.error('Error creating admin:', error.message);
     process.exit(1);
   }
 };

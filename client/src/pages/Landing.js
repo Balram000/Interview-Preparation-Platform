@@ -1,343 +1,171 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, TrendingUp, Target, Award, MessageSquare, Code, ArrowRight, CheckCircle, Zap, Shield, Sparkles, Star, Users, Clock } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import {
+  ArrowRight,
+  Brain,
+  Code,
+  FileText,
+  BarChart3,
+  MessageSquare,
+  Calendar,
+  CheckCircle2,
+  Sparkles
+} from 'lucide-react';
+
+const FEATURES = [
+  {
+    icon: Sparkles,
+    title: 'AI Mock Interviews',
+    desc: 'Role-tailored MCQ and descriptive sessions with 6-dimension evaluation, missing concepts, and suggested answers.'
+  },
+  {
+    icon: Brain,
+    title: 'In-Process ML Engine',
+    desc: 'TF-IDF cosine similarity scoring, K-means weak-topic clustering, and Logistic Regression readiness prediction.'
+  },
+  {
+    icon: FileText,
+    title: 'PDF Resume & JD Matcher',
+    desc: 'Upload PDF resumes to extract skills, audit ATS formatting, match job descriptions, and generate project questions.'
+  },
+  {
+    icon: Code,
+    title: 'DSA Code Analysis',
+    desc: 'Java and JavaScript problem studio with Big-O complexity review and test-case trace analysis.'
+  },
+  {
+    icon: MessageSquare,
+    title: 'HR & STAR Practice',
+    desc: '10 essential behavioral scenarios evaluated on clarity, relevance, STAR structure, and communication.'
+  },
+  {
+    icon: Calendar,
+    title: 'Adaptive Study Planner',
+    desc: 'Personalized multi-week schedules prioritizing your weakest clusters with daily tasks and streak tracking.'
+  }
+];
 
 const Landing = () => {
+  const { user } = useAuth();
+
   return (
-    <div className="min-h-screen bg-white">
-      {/* Hero Section */}
-      <section className="bg-gradient-to-br from-primary-50 via-white to-secondary-50 py-24 px-4 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-20 left-10 w-72 h-72 bg-primary-300 rounded-full filter blur-3xl" />
-          <div className="absolute bottom-20 right-10 w-96 h-96 bg-secondary-300 rounded-full filter blur-3xl" />
-        </div>
-        
-        <div className="max-w-7xl mx-auto relative z-10">
-          <div className="text-center mb-16">
-            <div className="inline-flex items-center gap-2 bg-primary-100 text-primary-700 px-4 py-2 rounded-full text-sm font-medium mb-6">
-              <Sparkles size={16} />
-              AI-Powered Interview Preparation
-            </div>
-            <h1 className="text-5xl md:text-6xl font-bold text-gray-900 mb-6 leading-tight">
-              Master Your Interview<br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-600 to-primary-800">
-                with AI Intelligence
-              </span>
-            </h1>
-            <p className="text-xl text-gray-600 mb-10 max-w-3xl mx-auto leading-relaxed">
-              Practice technical interviews with real-time AI feedback. Get personalized insights, 
-              improve your skills, and land your dream job at top tech companies.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link
-                to="/register"
-                className="bg-gradient-to-r from-primary-600 to-primary-700 text-white px-8 py-4 rounded-xl font-semibold hover:from-primary-700 hover:to-primary-800 transition-all shadow-lg hover:shadow-xl flex items-center justify-center gap-2 text-lg"
-              >
-                Get Started Free
-                <ArrowRight size={20} />
-              </Link>
+    <div className="bg-slate-50 text-slate-900">
+      {/* Hero */}
+      <section className="bg-white border-b border-slate-200">
+        <div className="max-w-6xl mx-auto px-4 py-20 md:py-24 text-center">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-semibold mb-6">
+            <Sparkles size={14} /> Built for Technical, DSA, System Design & HR Interviews
+          </div>
+
+          <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-slate-900 max-w-4xl mx-auto leading-tight">
+            Prepare smarter for engineering interviews with <span className="text-indigo-600">AI & ML diagnostics</span>
+          </h1>
+
+          <p className="mt-6 text-lg text-slate-500 max-w-2xl mx-auto leading-relaxed">
+            Practice realistic mock interviews, evaluate answers across six technical and communication dimensions, analyze your PDF resume, and follow a study plan driven by your real performance data.
+          </p>
+
+          <div className="mt-9 flex flex-col sm:flex-row gap-3 justify-center">
+            <Link
+              to={user ? '/dashboard' : '/register'}
+              className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-indigo-600 text-white font-semibold hover:bg-indigo-700 transition shadow-sm"
+            >
+              {user ? 'Open Dashboard' : 'Start Free Preparation'} <ArrowRight size={18} />
+            </Link>
+            {!user && (
               <Link
                 to="/login"
-                className="bg-white text-primary-600 px-8 py-4 rounded-xl font-semibold hover:bg-gray-50 transition border-2 border-primary-200 hover:border-primary-300 flex items-center justify-center gap-2 text-lg"
+                className="inline-flex items-center justify-center px-6 py-3.5 rounded-xl bg-white border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 transition"
               >
                 Sign In
               </Link>
-            </div>
+            )}
           </div>
 
-          {/* Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 max-w-5xl mx-auto">
-            <StatCard icon={<Users className="text-primary-600" size={24} />} value="10K+" label="Active Users" />
-            <StatCard icon={<BookOpen className="text-green-600" size={24} />} value="50K+" label="Interviews Practiced" />
-            <StatCard icon={<Star className="text-yellow-600" size={24} />} value="95%" label="Success Rate" />
-            <StatCard icon={<Clock className="text-purple-600" size={24} />} value="24/7" label="Available" />
-          </div>
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section className="py-24 px-4 bg-white">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              Everything You Need to Succeed
-            </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Comprehensive tools designed to help you ace every interview
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <FeatureCard
-              icon={<BookOpen className="text-primary-600" size={32} />}
-              title="AI-Powered Questions"
-              description="Dynamic questions generated by AI tailored to your target role and experience level"
-              gradient="from-blue-50 to-blue-100"
-            />
-            <FeatureCard
-              icon={<TrendingUp className="text-green-600" size={32} />}
-              title="Real-time Feedback"
-              description="Get instant AI feedback on your answers with detailed analysis and improvement tips"
-              gradient="from-green-50 to-green-100"
-            />
-            <FeatureCard
-              icon={<Target className="text-purple-600" size={32} />}
-              title="Multiple Interview Modes"
-              description="Practice with text answers, MCQs, coding challenges, and HR interviews"
-              gradient="from-purple-50 to-purple-100"
-            />
-            <FeatureCard
-              icon={<Award className="text-yellow-600" size={32} />}
-              title="Performance Analytics"
-              description="Track your progress with detailed analytics and identify areas for improvement"
-              gradient="from-yellow-50 to-yellow-100"
-            />
-            <FeatureCard
-              icon={<MessageSquare className="text-orange-600" size={32} />}
-              title="Resume Analysis"
-              description="AI-powered resume analyzer to optimize your CV for ATS and recruiters"
-              gradient="from-orange-50 to-orange-100"
-            />
-            <FeatureCard
-              icon={<Code className="text-blue-600" size={32} />}
-              title="Coding Practice"
-              description="Practice coding problems with multiple languages and difficulty levels"
-              gradient="from-cyan-50 to-cyan-100"
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works */}
-      <section className="py-24 px-4 bg-gradient-to-br from-gray-50 to-gray-100">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              How It Works
-            </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Start improving in just 3 simple steps
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <StepCard
-              number="1"
-              title="Create Account"
-              description="Sign up for free and select your target role and experience level"
-              icon={<Users className="text-primary-600" size={32} />}
-            />
-            <StepCard
-              number="2"
-              title="Practice Interviews"
-              description="Choose from various interview modes and practice with AI-generated questions"
-              icon={<BookOpen className="text-primary-600" size={32} />}
-            />
-            <StepCard
-              number="3"
-              title="Get Feedback"
-              description="Receive detailed AI feedback and track your progress over time"
-              icon={<TrendingUp className="text-primary-600" size={32} />}
-            />
-          </div>
-        </div>
-      </section>
-
-      {/* Roles Section */}
-      <section className="py-24 px-4 bg-white">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              Supported Roles
-            </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Prepare for interviews across various tech domains
-            </p>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          <div className="mt-12 grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto text-left">
             {[
-              'Frontend Developer',
-              'Backend Developer',
-              'Full Stack Developer',
-              'Java Developer',
-              'Cyber Security',
-              'Data Analyst'
-            ].map((role) => (
-              <div
-                key={role}
-                className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl p-6 text-center hover:from-primary-50 hover:to-primary-100 transition-all cursor-pointer border-2 border-transparent hover:border-primary-200 group"
-              >
-                <div className="font-semibold text-gray-800 text-sm group-hover:text-primary-700 transition-colors">{role}</div>
+              ['14 Technical Tracks', 'Java, MERN, DBMS, OS, CN, DSA, System Design, AI/ML'],
+              ['6-Dimension Scoring', 'Accuracy, Conceptual, Relevance, Completeness, Clarity, Problem Solving'],
+              ['Groq + OpenAI + ML', 'Structured LLM evaluation with deterministic TF-IDF fallback'],
+              ['Real DB Analytics', 'Historical charts, K-means clusters, and readiness trends']
+            ].map(([title, sub]) => (
+              <div key={title} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                <div className="text-sm font-bold text-slate-900">{title}</div>
+                <div className="text-xs text-slate-500 mt-1 leading-relaxed">{sub}</div>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Testimonials */}
-      <section className="py-24 px-4 bg-gradient-to-br from-primary-50 to-secondary-50">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              What Our Users Say
-            </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Join thousands of successful candidates
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <TestimonialCard
-              name="Sarah Chen"
-              role="Software Engineer"
-              company="Google"
-              quote="The AI feedback helped me identify my weak areas. I landed my dream job at Google after 3 weeks of practice!"
-              rating={5}
-            />
-            <TestimonialCard
-              name="Michael Rodriguez"
-              role="Full Stack Developer"
-              company="Meta"
-              quote="Best interview prep tool I've used. The coding challenges and real-time feedback are incredibly helpful."
-              rating={5}
-            />
-            <TestimonialCard
-              name="Emily Watson"
-              role="Frontend Developer"
-              company="Amazon"
-              quote="The resume analyzer alone is worth it. It helped me optimize my CV and I got 3x more interview calls."
-              rating={5}
-            />
-          </div>
+      {/* Feature Grid */}
+      <section className="max-w-6xl mx-auto px-4 py-16">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl font-bold text-slate-900">Complete Interview Preparation Workspace</h2>
+          <p className="text-slate-500 mt-2">Every module reads and persists directly to your preparation profile.</p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {FEATURES.map((f) => {
+            const Icon = f.icon;
+            return (
+              <div key={f.title} className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+                  <Icon size={20} />
+                </div>
+                <h3 className="text-base font-bold text-slate-900 mb-2">{f.title}</h3>
+                <p className="text-sm text-slate-500 leading-relaxed">{f.desc}</p>
+              </div>
+            );
+          })}
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-24 px-4 bg-gradient-to-r from-primary-600 to-primary-700 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-0 right-0 w-96 h-96 bg-white rounded-full filter blur-3xl" />
-          <div className="absolute bottom-0 left-0 w-72 h-72 bg-white rounded-full filter blur-3xl" />
-        </div>
-        <div className="max-w-4xl mx-auto text-center relative z-10">
-          <h2 className="text-4xl font-bold text-white mb-6">
-            Ready to Ace Your Next Interview?
-          </h2>
-          <p className="text-xl text-primary-100 mb-10 max-w-2xl mx-auto">
-            Join thousands of developers who have landed their dream jobs with AI Interview Prep
-          </p>
-          <Link
-            to="/register"
-            className="bg-white text-primary-600 px-10 py-4 rounded-xl font-semibold hover:bg-gray-100 transition-all shadow-xl hover:shadow-2xl inline-flex items-center gap-2 text-lg"
-          >
-            Start Practicing Now
-            <ArrowRight size={20} />
-          </Link>
-        </div>
-      </section>
-
-      {/* Features List */}
-      <section className="py-24 px-4 bg-white">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">
-              Why Choose Us?
-            </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Built by developers, for developers
+      {/* Workflow */}
+      <section className="bg-white border-t border-slate-200">
+        <div className="max-w-6xl mx-auto px-4 py-16 grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
+          <div>
+            <h2 className="text-2xl md:text-3xl font-bold text-slate-900">From weak-topic detection to interview readiness</h2>
+            <p className="text-slate-500 mt-3 text-sm leading-relaxed">
+              Every completed session updates your historical performance matrix. Our K-means topic clusterer separates weak concepts from mastered topics, while Logistic Regression estimates readiness with explicit confidence and data-size transparency.
             </p>
+            <ul className="mt-6 space-y-3 text-sm text-slate-700">
+              {[
+                '14 categorized technical question tracks with progress checkboxes',
+                'Secure in-memory PDF parsing with zero unvalidated file execution',
+                'Adaptive difficulty scaling based on recent rolling scores'
+              ].map((item) => (
+                <li key={item} className="flex items-center gap-2.5">
+                  <CheckCircle2 size={17} className="text-emerald-600 shrink-0" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-            <FeatureListItem
-              icon={<CheckCircle className="text-green-600" size={20} />}
-              text="Unlimited practice sessions"
-            />
-            <FeatureListItem
-              icon={<CheckCircle className="text-green-600" size={20} />}
-              text="AI-powered question generation"
-            />
-            <FeatureListItem
-              icon={<CheckCircle className="text-green-600" size={20} />}
-              text="Real-time performance feedback"
-            />
-            <FeatureListItem
-              icon={<CheckCircle className="text-green-600" size={20} />}
-              text="Multiple interview formats"
-            />
-            <FeatureListItem
-              icon={<CheckCircle className="text-green-600" size={20} />}
-              text="Detailed performance analytics"
-            />
-            <FeatureListItem
-              icon={<CheckCircle className="text-green-600" size={20} />}
-              text="Resume optimization tools"
-            />
-            <FeatureListItem
-              icon={<Zap className="text-yellow-600" size={20} />}
-              text="Fast and responsive platform"
-            />
-            <FeatureListItem
-              icon={<Shield className="text-blue-600" size={20} />}
-              text="Secure and private"
-            />
+
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 space-y-4">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase">
+              <span>Live Architecture</span>
+              <span className="text-indigo-600 flex items-center gap-1"><BarChart3 size={14} /> MERN + ML</span>
+            </div>
+            <div className="space-y-3 text-sm">
+              {[
+                ['1. Configure Session', 'Pick role, experience level, mode (Text / MCQ), and duration.'],
+                ['2. Evaluate & Record', 'Receive structured 6-dimension scores and missing concepts.'],
+                ['3. Cluster & Plan', 'K-means weak topics feed directly into your daily Study Plan.']
+              ].map(([step, desc]) => (
+                <div key={step} className="bg-white rounded-xl border border-slate-200 p-4">
+                  <div className="font-semibold text-slate-900">{step}</div>
+                  <div className="text-xs text-slate-500 mt-1">{desc}</div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
     </div>
   );
 };
-
-const StatCard = ({ icon, value, label }) => (
-  <div className="bg-white rounded-2xl p-6 shadow-soft text-center">
-    <div className="flex justify-center mb-3">{icon}</div>
-    <div className="text-3xl font-bold text-gray-900 mb-1">{value}</div>
-    <div className="text-gray-600 text-sm">{label}</div>
-  </div>
-);
-
-const FeatureCard = ({ icon, title, description, gradient }) => {
-  const gradientClasses = gradient || 'from-gray-50 to-gray-100';
-  return (
-    <div className={`bg-gradient-to-br ${gradientClasses} rounded-2xl p-8 shadow-sm hover:shadow-lg transition-all border border-gray-100 group`}>
-      <div className="mb-4 group-hover:scale-110 transition-transform">{icon}</div>
-      <h3 className="text-xl font-bold text-gray-900 mb-3">{title}</h3>
-      <p className="text-gray-600 leading-relaxed">{description}</p>
-    </div>
-  );
-};
-
-const StepCard = ({ number, title, description, icon }) => (
-  <div className="bg-white rounded-2xl p-8 shadow-soft text-center relative">
-    <div className="absolute top-4 right-4 w-8 h-8 bg-primary-100 text-primary-600 rounded-full flex items-center justify-center font-bold text-sm">
-      {number}
-    </div>
-    <div className="flex justify-center mb-4">{icon}</div>
-    <h3 className="text-xl font-bold text-gray-900 mb-3">{title}</h3>
-    <p className="text-gray-600 leading-relaxed">{description}</p>
-  </div>
-);
-
-const TestimonialCard = ({ name, role, company, quote, rating }) => (
-  <div className="bg-white rounded-2xl p-8 shadow-soft">
-    <div className="flex gap-1 mb-4">
-      {[...Array(rating)].map((_, i) => (
-        <Star key={i} className="text-yellow-400 fill-current" size={16} />
-      ))}
-    </div>
-    <p className="text-gray-700 mb-6 italic leading-relaxed">"{quote}"</p>
-    <div className="flex items-center gap-4">
-      <div className="w-14 h-14 bg-gradient-to-br from-primary-500 to-primary-700 rounded-full flex items-center justify-center">
-        <span className="text-white font-bold text-lg">{name.charAt(0)}</span>
-      </div>
-      <div>
-        <div className="font-bold text-gray-900">{name}</div>
-        <div className="text-sm text-gray-600">{role} at {company}</div>
-      </div>
-    </div>
-  </div>
-);
-
-const FeatureListItem = ({ icon, text }) => (
-  <div className="flex items-center gap-4 bg-gray-50 rounded-xl p-4 hover:bg-gray-100 transition">
-    {icon}
-    <span className="text-gray-700 font-medium">{text}</span>
-  </div>
-);
 
 export default Landing;

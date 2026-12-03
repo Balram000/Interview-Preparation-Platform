@@ -1,104 +1,123 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useCallback } from 'react';
 import api from '../utils/axios';
-import { Code, Play, CheckCircle, XCircle, ArrowLeft, RefreshCw, Terminal, Zap, Clock, Sparkles, Loader2 } from 'lucide-react';
+import { useToast } from '../context/ToastContext';
+import {
+  Code,
+  Play,
+  CheckCircle,
+  AlertTriangle,
+  RefreshCw,
+  Terminal,
+  Clock,
+  Sparkles,
+  Loader2,
+  ShieldCheck,
+  History
+} from 'lucide-react';
 
 const CodingRound = () => {
-  const navigate = useNavigate();
+  const { error: showError, success: showSuccess } = useToast();
   const [questions, setQuestions] = useState([]);
   const [selectedQuestion, setSelectedQuestion] = useState(null);
   const [code, setCode] = useState('');
   const [language, setLanguage] = useState('javascript');
-  const [results, setResults] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [analysis, setAnalysis] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [difficulty, setDifficulty] = useState('Beginner');
   const [generatingAI, setGeneratingAI] = useState(false);
 
-  useEffect(() => {
-    fetchQuestions();
-  }, [difficulty]);
+  const selectQuestion = useCallback((question, lang = language) => {
+    setSelectedQuestion(question);
+    setCode(question.starterCode?.[lang] || question.starterCode?.javascript || '');
+    setAnalysis(null);
+  }, [language]);
 
-  const fetchQuestions = async () => {
+  const fetchQuestions = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await api.get(`/api/coding/questions?difficulty=${difficulty}`);
-      setQuestions(response.data.questions);
-      if (response.data.questions.length > 0) {
-        selectQuestion(response.data.questions[0]);
+      const response = await api.get(`/coding?difficulty=${difficulty}`);
+      const list = response.data.questions || [];
+      setQuestions(list);
+      if (list.length > 0) {
+        selectQuestion(list[0], language);
       }
-    } catch (error) {
-      console.error('Error fetching questions:', error);
+    } catch (err) {
+      showError(err.response?.data?.message || 'Failed to load coding problems');
     } finally {
       setLoading(false);
     }
-  };
+  }, [difficulty, language, selectQuestion, showError]);
 
-  const selectQuestion = (question) => {
-    setSelectedQuestion(question);
-    setCode(question.starterCode[language] || '');
-    setResults(null);
-  };
+  const fetchHistory = useCallback(async () => {
+    try {
+      const res = await api.get('/coding/history');
+      setHistory(res.data.submissions || []);
+    } catch {
+      // Ignore silent history fetch error
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchQuestions();
+    fetchHistory();
+  }, [fetchQuestions, fetchHistory]);
 
   const handleLanguageChange = (newLanguage) => {
     setLanguage(newLanguage);
     if (selectedQuestion) {
-      setCode(selectedQuestion.starterCode[newLanguage] || '');
+      setCode(selectedQuestion.starterCode?.[newLanguage] || '');
     }
   };
 
   const handleSubmit = async () => {
-    if (!selectedQuestion || !code.trim()) {
-      return;
-    }
-
+    if (!selectedQuestion || !code.trim()) return;
     setSubmitting(true);
-    setResults(null);
+    setAnalysis(null);
 
     try {
-      const response = await api.post('/api/coding/submit', {
+      const response = await api.post('/coding/analyze', {
         questionId: selectedQuestion.id,
         code,
-        language
+        language,
+        customTitle: selectedQuestion.title,
+        customDescription: selectedQuestion.description,
+        customTestCases: selectedQuestion.examples?.map((ex) => ({ input: ex.input, expected: ex.output })) || []
       });
-      setResults(response.data);
-    } catch (error) {
-      console.error('Error submitting code:', error);
+      setAnalysis(response.data.analysis);
+      showSuccess(`Code analysis complete: ${response.data.analysis.score}/100`);
+      fetchHistory();
+    } catch (err) {
+      showError(err.response?.data?.message || 'Code analysis failed');
     } finally {
       setSubmitting(false);
-    }
-  };
-
-  const handleReset = () => {
-    if (selectedQuestion) {
-      setCode(selectedQuestion.starterCode[language] || '');
-      setResults(null);
     }
   };
 
   const generateAIQuestion = async () => {
     setGeneratingAI(true);
     try {
-      const response = await api.post('/api/ai/generate-coding-question', {
+      const response = await api.post('/ai/generate-coding-question', {
         difficulty,
         language
       });
-      
+
       const newQuestion = {
         id: Date.now(),
         title: response.data.title,
         description: response.data.description,
-        difficulty: response.data.difficulty,
+        difficulty: response.data.difficulty || difficulty,
         examples: response.data.examples || [],
         constraints: response.data.constraints || [],
-        starterCode: response.data.starterCode || { javascript: '', python: '', java: '' }
+        expectedComplexity: { time: 'Optimal', space: 'Optimal' },
+        starterCode: response.data.starterCode || { javascript: '', java: '' }
       };
-      
-      setQuestions(prev => [newQuestion, ...prev]);
-      selectQuestion(newQuestion);
-    } catch (error) {
-      console.error('Error generating AI question:', error);
-      alert('Failed to generate AI question. Please try again.');
+
+      setQuestions((prev) => [newQuestion, ...prev]);
+      selectQuestion(newQuestion, language);
+    } catch (err) {
+      showError(err.response?.data?.message || 'Failed to generate coding question');
     } finally {
       setGeneratingAI(false);
     }
@@ -106,222 +125,230 @@ const CodingRound = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-primary-50 via-white to-secondary-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary-600 border-t-transparent mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading questions...</p>
-        </div>
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <Loader2 className="animate-spin text-indigo-600" size={32} />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50 via-white to-secondary-50">
-      <header className="bg-white/80 backdrop-blur-lg shadow-sm border-b border-gray-100 sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => navigate('/dashboard')}
-              className="p-2 hover:bg-gray-100 rounded-lg transition text-gray-600 hover:text-gray-900"
-            >
-              <ArrowLeft size={24} />
-            </button>
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center">
-                <Code className="text-white" size={20} />
-              </div>
-              <h1 className="text-2xl font-bold text-gray-900">Coding Round</h1>
+    <div className="max-w-7xl mx-auto px-4 py-8">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Coding Practice & Complexity Analysis</h1>
+          <p className="text-sm text-slate-500 mt-1 flex items-center gap-1.5">
+            <ShieldCheck size={15} className="text-indigo-600" />
+            Static & AI Code Analysis mode — evaluates logic, edge cases, and Big-O complexity safely without executing untrusted server code.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            onClick={generateAIQuestion}
+            disabled={generatingAI}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-violet-600 text-white text-sm font-semibold hover:bg-violet-700 transition disabled:opacity-50"
+          >
+            {generatingAI ? <Loader2 className="animate-spin" size={16} /> : <Sparkles size={16} />}
+            AI Generate Problem
+          </button>
+
+          <select
+            value={difficulty}
+            onChange={(e) => setDifficulty(e.target.value)}
+            className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-medium text-slate-800 outline-none"
+          >
+            <option value="Beginner">Beginner</option>
+            <option value="Intermediate">Intermediate</option>
+            <option value="Advanced">Advanced</option>
+          </select>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left: Problems + Description */}
+        <div className="lg:col-span-5 space-y-5">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+            <h2 className="text-sm font-semibold text-slate-900 mb-3 flex items-center gap-2">
+              <Terminal size={16} className="text-indigo-600" /> DSA Problems ({difficulty})
+            </h2>
+            <div className="space-y-2 max-h-56 overflow-y-auto">
+              {questions.map((q) => (
+                <button
+                  key={q.id}
+                  onClick={() => selectQuestion(q)}
+                  className={`w-full text-left px-3.5 py-2.5 rounded-xl border transition flex items-center justify-between ${
+                    selectedQuestion?.id === q.id
+                      ? 'border-indigo-600 bg-indigo-50 text-indigo-950 font-semibold'
+                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                  }`}
+                >
+                  <span className="text-sm truncate">{q.title}</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0 ml-2">{q.difficulty}</span>
+                </button>
+              ))}
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <button
-              onClick={generateAIQuestion}
-              disabled={generatingAI}
-              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-xl font-medium hover:from-purple-700 hover:to-purple-800 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {generatingAI ? (
-                <>
-                  <Loader2 className="animate-spin" size={18} />
-                  Generating...
-                </>
-              ) : (
-                <>
-                  <Sparkles size={18} />
-                  AI Generate
-                </>
-              )}
-            </button>
-            <select
-              value={difficulty}
-              onChange={(e) => setDifficulty(e.target.value)}
-              className="px-4 py-2 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white cursor-pointer font-medium"
-            >
-              <option value="Beginner">Beginner</option>
-              <option value="Intermediate">Intermediate</option>
-              <option value="Advanced">Advanced</option>
-            </select>
-          </div>
-        </div>
-      </header>
 
-      <main className="max-w-7xl mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white rounded-2xl shadow-soft border border-gray-100 overflow-hidden">
-            <div className="p-4 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
-              <h2 className="text-lg font-bold text-gray-900 mb-3 flex items-center gap-2">
-                <Terminal className="text-primary-600" size={20} />
-                Questions
-              </h2>
-              <div className="space-y-2 max-h-48 overflow-y-auto">
-                {questions.map((question) => (
-                  <button
-                    key={question.id}
-                    onClick={() => selectQuestion(question)}
-                    className={`w-full text-left px-4 py-3 rounded-xl transition-all ${
-                      selectedQuestion?.id === question.id
-                        ? 'bg-gradient-to-r from-primary-50 to-primary-100 border-2 border-primary-500 shadow-md'
-                        : 'bg-gray-50 hover:bg-gray-100 border-2 border-transparent'
-                    }`}
-                  >
-                    <div className="flex justify-between items-center">
-                      <span className="font-semibold text-gray-900">{question.title}</span>
-                      <span className={`text-xs px-3 py-1 rounded-full font-medium ${
-                        question.difficulty === 'Beginner' ? 'bg-green-100 text-green-700' :
-                        question.difficulty === 'Intermediate' ? 'bg-yellow-100 text-yellow-700' :
-                        'bg-red-100 text-red-700'
-                      }`}>
-                        {question.difficulty}
-                      </span>
+          {selectedQuestion && (
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+              <div>
+                <h3 className="text-xl font-bold text-slate-900">{selectedQuestion.title}</h3>
+                <p className="text-sm text-slate-600 mt-2 leading-relaxed">{selectedQuestion.description}</p>
+              </div>
+
+              <div>
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Examples</h4>
+                <div className="space-y-2">
+                  {(selectedQuestion.examples || []).map((ex, idx) => (
+                    <div key={idx} className="rounded-xl bg-slate-50 border border-slate-200 p-3 font-mono text-xs space-y-1">
+                      <div><span className="text-slate-500">Input:</span> <span className="text-slate-900">{ex.input}</span></div>
+                      <div><span className="text-slate-500">Output:</span> <span className="text-emerald-700">{ex.output}</span></div>
                     </div>
-                  </button>
+                  ))}
+                </div>
+              </div>
+
+              {selectedQuestion.constraints?.length > 0 && (
+                <div className="rounded-xl bg-indigo-50/70 border border-indigo-100 p-3.5">
+                  <h4 className="text-xs font-semibold text-indigo-900 mb-1.5 flex items-center gap-1.5">
+                    <Clock size={14} /> Constraints
+                  </h4>
+                  <ul className="text-xs text-indigo-950 space-y-1 font-mono">
+                    {selectedQuestion.constraints.map((c, idx) => <li key={idx}>• {c}</li>)}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+
+          {history.length > 0 && (
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+              <h3 className="text-sm font-semibold text-slate-900 mb-3 flex items-center gap-2">
+                <History size={16} className="text-slate-400" /> Recent Submissions
+              </h3>
+              <div className="space-y-2">
+                {history.slice(0, 5).map((sub) => (
+                  <div key={sub._id} className="flex items-center justify-between text-xs rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+                    <div>
+                      <div className="font-semibold text-slate-800">{sub.title}</div>
+                      <div className="text-slate-500">{sub.language} · {sub.metrics?.estimatedTimeComplexity}</div>
+                    </div>
+                    <span className="font-bold text-indigo-600">{sub.score}%</span>
+                  </div>
                 ))}
               </div>
             </div>
+          )}
+        </div>
 
-            {selectedQuestion && (
-              <div className="p-6">
-                <h3 className="text-2xl font-bold text-gray-900 mb-4">{selectedQuestion.title}</h3>
-                <p className="text-gray-700 mb-6 leading-relaxed">{selectedQuestion.description}</p>
-
-                <div className="mb-6">
-                  <h4 className="font-bold text-gray-900 mb-3 flex items-center gap-2">
-                    <Zap className="text-yellow-600" size={18} />
-                    Examples
-                  </h4>
-                  {selectedQuestion.examples.map((example, index) => (
-                    <div key={index} className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl p-4 mb-2 border border-gray-200">
-                      <p className="text-sm text-gray-700 mb-1 font-mono">Input: <span className="text-primary-600">{example.input}</span></p>
-                      <p className="text-sm text-gray-700 font-mono">Output: <span className="text-green-600">{example.output}</span></p>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="bg-blue-50 rounded-xl p-4 border border-blue-200">
-                  <h4 className="font-bold text-gray-900 mb-2 flex items-center gap-2">
-                    <Clock className="text-blue-600" size={18} />
-                    Constraints
-                  </h4>
-                  <ul className="space-y-1">
-                    {selectedQuestion.constraints?.map((constraint, index) => (
-                      <li key={index} className="text-sm text-gray-700">{constraint}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="bg-white rounded-2xl shadow-soft border border-gray-100 overflow-hidden flex flex-col">
-            <div className="p-4 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white flex justify-between items-center">
-              <div className="flex items-center gap-4">
-                <Code className="text-primary-600" size={24} />
+        {/* Right: Code Editor + Analysis Output */}
+        <div className="lg:col-span-7 space-y-5">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <Code size={18} className="text-indigo-600" />
                 <select
                   value={language}
                   onChange={(e) => handleLanguageChange(e.target.value)}
-                  className="px-4 py-2 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 bg-white cursor-pointer font-medium"
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-800 outline-none"
                 >
-                  <option value="javascript">JavaScript</option>
-                  <option value="python">Python</option>
-                  <option value="java">Java</option>
+                  <option value="javascript">JavaScript (ES6+)</option>
+                  <option value="java">Java 17+</option>
                 </select>
               </div>
-              <div className="flex gap-2">
+
+              <div className="flex items-center gap-2">
                 <button
-                  onClick={handleReset}
-                  className="px-4 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-xl transition flex items-center gap-2 font-medium"
+                  type="button"
+                  onClick={() => selectQuestion(selectedQuestion)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200"
                 >
-                  <RefreshCw size={18} />
-                  Reset
+                  <RefreshCw size={14} /> Reset
                 </button>
                 <button
+                  type="button"
                   onClick={handleSubmit}
                   disabled={submitting || !code.trim()}
-                  className="px-6 py-2 bg-gradient-to-r from-primary-600 to-primary-700 text-white rounded-xl font-semibold hover:from-primary-700 hover:to-primary-800 transition-all shadow-md hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50"
                 >
-                  {submitting ? (
-                    <>
-                      <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      Running...
-                    </>
-                  ) : (
-                    <>
-                      <Play size={18} />
-                      Run Code
-                    </>
-                  )}
+                  {submitting ? <Loader2 className="animate-spin" size={16} /> : <Play size={16} />}
+                  {submitting ? 'Analyzing...' : 'Analyze Code'}
                 </button>
               </div>
             </div>
 
-            <div className="p-4 flex-grow">
+            <div className="p-4">
               <textarea
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
-                className="w-full h-96 font-mono text-sm p-4 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all resize-none bg-gray-900 text-gray-100 placeholder-gray-500"
-                placeholder="Write your code here..."
+                rows={16}
                 spellCheck={false}
+                className="w-full font-mono text-sm p-4 rounded-xl bg-slate-900 text-slate-100 border border-slate-700 focus:border-indigo-500 outline-none resize-y"
               />
             </div>
+          </div>
 
-            {results && (
-              <div className="p-4 border-t border-gray-100 bg-gradient-to-br from-gray-50 to-white">
-                <h4 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
-                  {results.allPassed ? (
-                    <CheckCircle className="text-green-600" size={24} />
-                  ) : (
-                    <XCircle className="text-red-600" size={24} />
-                  )}
-                  {results.message}
-                </h4>
-                <div className="space-y-2">
-                  {results.results.map((result, index) => (
-                    <div
-                      key={index}
-                      className={`p-4 rounded-xl border-2 ${
-                        result.passed 
-                          ? 'bg-green-50 border-green-200' 
-                          : 'bg-red-50 border-red-200'
-                      }`}
-                    >
-                      <div className="flex justify-between items-center mb-3">
-                        <span className="font-bold text-gray-900">Test Case {result.testCase}</span>
-                        {result.passed ? (
-                          <CheckCircle className="text-green-600" size={20} />
-                        ) : (
-                          <XCircle className="text-red-600" size={20} />
-                        )}
-                      </div>
-                      <p className="text-sm text-gray-700 mb-1 font-mono">Input: <span className="text-primary-600">{result.input}</span></p>
-                      <p className="text-sm text-gray-700 mb-1 font-mono">Expected: <span className="text-green-600">{result.expected}</span></p>
-                      <p className="text-sm text-gray-700 font-mono">Output: <span className={result.passed ? 'text-green-600' : 'text-red-600'}>{result.output}</span></p>
-                    </div>
-                  ))}
+          {analysis && (
+            <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900">Code & Complexity Analysis</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">{analysis.executionDisclaimer}</p>
+                </div>
+                <div className="text-3xl font-bold text-indigo-600">{analysis.score}/100</div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                  <div className="text-xs text-slate-500">Estimated Time Complexity</div>
+                  <div className="text-base font-bold text-slate-900 font-mono mt-0.5">{analysis.estimatedTimeComplexity}</div>
+                </div>
+                <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5">
+                  <div className="text-xs text-slate-500">Estimated Space Complexity</div>
+                  <div className="text-base font-bold text-slate-900 font-mono mt-0.5">{analysis.estimatedSpaceComplexity}</div>
                 </div>
               </div>
-            )}
-          </div>
+
+              {analysis.issues?.length > 0 && (
+                <div>
+                  <h4 className="text-sm font-semibold text-amber-800 mb-2 flex items-center gap-1.5">
+                    <AlertTriangle size={16} /> Review Findings
+                  </h4>
+                  <ul className="space-y-1.5 text-sm text-amber-950">
+                    {analysis.issues.map((issue, idx) => (
+                      <li key={idx} className="bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">{issue}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {analysis.testCaseReview?.length > 0 && (
+                <div>
+                  <h4 className="text-sm font-semibold text-slate-900 mb-2 flex items-center gap-1.5">
+                    <CheckCircle size={16} className="text-emerald-600" /> Test Case Trace Review
+                  </h4>
+                  <div className="space-y-2">
+                    {analysis.testCaseReview.map((tc, idx) => (
+                      <div key={idx} className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-mono space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-slate-900">Case {tc.testCase}</span>
+                          <span className={`px-2 py-0.5 rounded-full font-sans font-semibold ${
+                            tc.status === 'likely-pass' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'
+                          }`}>
+                            {tc.status}
+                          </span>
+                        </div>
+                        <div className="text-slate-600">Input: {tc.input} · Expected: {tc.expected}</div>
+                        {tc.note && <div className="font-sans text-slate-700">{tc.note}</div>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
-      </main>
+      </div>
     </div>
   );
 };

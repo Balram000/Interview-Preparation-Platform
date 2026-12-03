@@ -6,6 +6,9 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+import Legal from './pages/Legal';
 import Landing from './pages/Landing';
 import Dashboard from './pages/Dashboard';
 import Interview from './pages/Interview';
@@ -14,6 +17,8 @@ import AdminPanel from './pages/AdminPanel';
 import ResumeAnalyzer from './pages/ResumeAnalyzer';
 import CodingRound from './pages/CodingRound';
 import HRInterview from './pages/HRInterview';
+import TechnicalPrep from './pages/TechnicalPrep';
+import StudyPlan from './pages/StudyPlan';
 import AIChat from './pages/AIChat';
 import Profile from './pages/Profile';
 import NotFound from './pages/NotFound';
@@ -33,6 +38,11 @@ function App() {
                 <Route path="/" element={<Landing />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/register" element={<Register />} />
+                <Route path="/forgot-password" element={<ForgotPassword />} />
+                <Route path="/reset-password" element={<ResetPassword />} />
+                <Route path="/reset-password/:token" element={<ResetPassword />} />
+                <Route path="/terms" element={<Legal type="terms" />} />
+                <Route path="/privacy" element={<Legal type="privacy" />} />
                 <Route
                   path="/dashboard"
                   element={
@@ -70,6 +80,22 @@ function App() {
                   element={
                     <PrivateRoute>
                       <CodingRound />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="/technical-prep"
+                  element={
+                    <PrivateRoute>
+                      <TechnicalPrep />
+                    </PrivateRoute>
+                  }
+                />
+                <Route
+                  path="/study-plan"
+                  element={
+                    <PrivateRoute>
+                      <StudyPlan />
                     </PrivateRoute>
                   }
                 />

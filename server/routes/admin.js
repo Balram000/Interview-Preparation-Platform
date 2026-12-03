@@ -1,10 +1,20 @@
 const express = require('express');
 const router = express.Router();
 const { protect, authorize } = require('../middlewares/auth');
-const { getAdminStats, getAllUsers, deleteUser } = require('../controllers/adminController');
+const {
+  getAdminStats,
+  getAllUsers,
+  updateUserStatus,
+  deleteUser,
+  getAdminQuestions
+} = require('../controllers/adminController');
 
-router.get('/stats', protect, authorize('admin'), getAdminStats);
-router.get('/users', protect, authorize('admin'), getAllUsers);
-router.delete('/users/:id', protect, authorize('admin'), deleteUser);
+router.use(protect, authorize('admin'));
+
+router.get('/stats', getAdminStats);
+router.get('/users', getAllUsers);
+router.patch('/users/:id', updateUserStatus);
+router.delete('/users/:id', deleteUser);
+router.get('/questions', getAdminQuestions);
 
 module.exports = router;

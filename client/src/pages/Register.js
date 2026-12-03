@@ -2,7 +2,18 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../utils/axios';
-import { UserPlus, Mail, Lock, User, Briefcase, TrendingUp, ArrowRight, Sparkles, Check } from 'lucide-react';
+import { Mail, Lock, User, ArrowRight, Sparkles, AlertCircle } from 'lucide-react';
+
+const ROLES = [
+  'Full Stack Developer',
+  'MERN Stack',
+  'Frontend Developer',
+  'Backend Developer',
+  'Java Developer',
+  'AI/ML Engineer',
+  'Cyber Security Analyst',
+  'Data Analyst'
+];
 
 const Register = () => {
   const [formData, setFormData] = useState({
@@ -17,225 +28,142 @@ const Register = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
     try {
-      const response = await api.post('/api/auth/register', formData);
+      const response = await api.post('/auth/register', formData);
       login(response.data.user, response.data.token);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed');
+      const apiErrors = err.response?.data?.errors;
+      setError(apiErrors?.[0]?.message || err.response?.data?.message || 'Registration failed');
     } finally {
       setLoading(false);
     }
   };
 
-  const roles = [
-    'Frontend Developer',
-    'Backend Developer',
-    'Full Stack Developer',
-    'Java Developer',
-    'Cyber Security Analyst',
-    'Data Analyst'
-  ];
-
-  const experienceLevels = ['Beginner', 'Intermediate', 'Advanced'];
-
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary-50 via-white to-secondary-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-2xl">
-        {/* Header */}
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      <div className="w-full max-w-lg">
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-primary-500 to-primary-700 rounded-2xl shadow-glow mb-4">
-            <Sparkles className="text-white" size={32} />
-          </div>
-          <h1 className="text-4xl font-bold text-gray-900 mb-2">Create Your Account</h1>
-          <p className="text-gray-600 text-lg">Start your journey to interview success</p>
+          <Link to="/" className="inline-flex items-center justify-center w-12 h-12 bg-indigo-600 rounded-2xl shadow-sm mb-4">
+            <Sparkles className="text-white" size={24} />
+          </Link>
+          <h1 className="text-3xl font-bold text-slate-900">Create your InterviewAI Pro account</h1>
+          <p className="text-sm text-slate-500 mt-1">Personalized mock interviews, resume diagnostics, and study plans</p>
         </div>
 
-        {/* Card */}
-        <div className="bg-white rounded-3xl shadow-soft p-8 md:p-10">
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8">
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-xl mb-6 flex items-center gap-2">
-              <span className="text-red-500">⚠</span>
-              {error}
+            <div className="mb-5 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+              <AlertCircle size={17} className="shrink-0" />
+              <span>{error}</span>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Full Name</label>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Full Name</label>
                 <div className="relative">
-                  <User className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
+                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
                   <input
                     type="text"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleChange}
                     required
-                    className="w-full pl-12 pr-4 py-4 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none text-gray-900 placeholder-gray-400"
-                    placeholder="John Doe"
+                    minLength={2}
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    placeholder="Ada Lovelace"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-indigo-600 outline-none"
                   />
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="block text-sm font-semibold text-gray-700 mb-2">Email Address</label>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Email Address</label>
                 <div className="relative">
-                  <Mail className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
+                  <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
                   <input
                     type="email"
-                    name="email"
-                    value={formData.email}
-                    onChange={handleChange}
                     required
-                    className="w-full pl-12 pr-4 py-4 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none text-gray-900 placeholder-gray-400"
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="you@example.com"
+                    className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-indigo-600 outline-none"
                   />
                 </div>
               </div>
             </div>
 
-            <div className="space-y-2">
-              <label className="block text-sm font-semibold text-gray-700 mb-2">Password</label>
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">Password</label>
               <div className="relative">
-                <Lock className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400" size={20} />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={17} />
                 <input
                   type="password"
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
                   required
-                  minLength="6"
-                  className="w-full pl-12 pr-4 py-4 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none text-gray-900 placeholder-gray-400"
-                  placeholder="••••••••"
+                  minLength={6}
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  placeholder="Minimum 6 characters"
+                  className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:border-indigo-600 outline-none"
                 />
               </div>
-              <p className="text-xs text-gray-500">Minimum 6 characters</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <label className="block text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
-                  <Briefcase size={16} className="text-primary-600" />
-                  Target Role
-                </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Target Role</label>
                 <select
-                  name="targetRole"
                   value={formData.targetRole}
-                  onChange={handleChange}
-                  className="w-full px-4 py-4 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none text-gray-900 bg-white cursor-pointer"
+                  onChange={(e) => setFormData({ ...formData, targetRole: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:border-indigo-600 outline-none"
                 >
-                  {roles.map((role) => (
-                    <option key={role} value={role}>
-                      {role}
-                    </option>
-                  ))}
+                  {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
                 </select>
               </div>
 
-              <div className="space-y-2">
-                <label className="block text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
-                  <TrendingUp size={16} className="text-primary-600" />
-                  Experience Level
-                </label>
+              <div>
+                <label className="block text-sm font-medium text-slate-700 mb-1.5">Experience Level</label>
                 <select
-                  name="experienceLevel"
                   value={formData.experienceLevel}
-                  onChange={handleChange}
-                  className="w-full px-4 py-4 border-2 border-gray-200 rounded-xl focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all outline-none text-gray-900 bg-white cursor-pointer"
+                  onChange={(e) => setFormData({ ...formData, experienceLevel: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:border-indigo-600 outline-none"
                 >
-                  {experienceLevels.map((level) => (
-                    <option key={level} value={level}>
-                      {level}
-                    </option>
-                  ))}
+                  <option value="Beginner">Beginner</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="Advanced">Advanced</option>
                 </select>
               </div>
             </div>
 
-            <div className="flex items-start gap-3">
-              <input
-                type="checkbox"
-                required
-                className="w-5 h-5 text-primary-600 rounded focus:ring-primary-500 mt-0.5"
-              />
-              <p className="text-sm text-gray-600">
+            <label className="flex items-start gap-2.5 text-xs text-slate-600 cursor-pointer pt-1">
+              <input type="checkbox" required className="mt-0.5 rounded text-indigo-600" />
+              <span>
                 I agree to the{' '}
-                <Link to="/terms" className="text-primary-600 hover:text-primary-700 font-medium">
-                  Terms of Service
-                </Link>{' '}
-                and{' '}
-                <Link to="/privacy" className="text-primary-600 hover:text-primary-700 font-medium">
-                  Privacy Policy
-                </Link>
-              </p>
-            </div>
+                <Link to="/terms" className="text-indigo-600 font-semibold hover:underline">Terms of Service</Link> and{' '}
+                <Link to="/privacy" className="text-indigo-600 font-semibold hover:underline">Privacy Policy</Link>.
+              </span>
+            </label>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-gradient-to-r from-primary-600 to-primary-700 text-white py-4 rounded-xl font-semibold hover:from-primary-700 hover:to-primary-800 transition-all shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-lg"
+              className="w-full bg-indigo-600 text-white py-3 rounded-xl font-semibold hover:bg-indigo-700 transition disabled:opacity-50 flex items-center justify-center gap-2"
             >
-              {loading ? (
-                <>
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                  Creating account...
-                </>
-              ) : (
-                <>
-                  Create Account
-                  <ArrowRight size={20} />
-                </>
-              )}
+              {loading ? 'Creating Account...' : <>Create Account <ArrowRight size={17} /></>}
             </button>
           </form>
 
-          <div className="mt-8 pt-6 border-t border-gray-100">
-            <p className="text-center text-gray-600">
-              Already have an account?{' '}
-              <Link 
-                to="/login" 
-                className="text-primary-600 font-semibold hover:text-primary-700 inline-flex items-center gap-1"
-              >
-                Sign in
-                <ArrowRight size={16} />
-              </Link>
-            </p>
-          </div>
-        </div>
-
-        {/* Benefits */}
-        <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white rounded-xl p-4 shadow-sm flex items-center gap-3">
-            <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-              <Check className="text-green-600" size={20} />
-            </div>
-            <span className="text-sm text-gray-700 font-medium">Free to use</span>
-          </div>
-          <div className="bg-white rounded-xl p-4 shadow-sm flex items-center gap-3">
-            <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-              <Check className="text-green-600" size={20} />
-            </div>
-            <span className="text-sm text-gray-700 font-medium">AI-powered feedback</span>
-          </div>
-          <div className="bg-white rounded-xl p-4 shadow-sm flex items-center gap-3">
-            <div className="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center">
-              <Check className="text-green-600" size={20} />
-            </div>
-            <span className="text-sm text-gray-700 font-medium">Unlimited practice</span>
-          </div>
+          <p className="text-center text-sm text-slate-500 mt-6 pt-5 border-t border-slate-100">
+            Already have an account?{' '}
+            <Link to="/login" className="text-indigo-600 font-semibold hover:text-indigo-700">
+              Sign in
+            </Link>
+          </p>
         </div>
       </div>
     </div>
